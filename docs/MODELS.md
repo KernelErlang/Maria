@@ -120,6 +120,47 @@ so in the conversation. She never jumps to another route. The other rules:
 - A fallback never bypasses the veil. A veiled conversation skips cloud models, and in *Ask* mode each new cloud
   provider asks for consent first.
 
+## Dividing the hunt
+
+For a large, many-sided request, Maria can divide the work among vessels by difficulty. A **planner** splits the
+request into self-contained parts and rates each part's complexity and importance (1 to 5). Each part then goes to the
+first ready vessel of its **tier**:
+
+| Tier | Parts | Vessels, in order |
+|---|---|---|
+| strong | complexity ≥ *Strong from complexity* (4) | your *strong* list (or the `reasoning` route), then the standard vessels, then the conversation's |
+| standard | everything between | your *standard* list (or the `general` route), then the conversation's |
+| light | complexity ≤ 2 | your *light* list (or the `fast` route), then the standard vessels, then the conversation's |
+
+Strong parts run first and one at a time. A part that a more urgent part needs moves up with it. Independent parts
+of the same lighter tier run side by side, up to *Side by side*. The conversation's vessel then assembles the answer
+from the parts' results. A fallback inside a tier is announced in the part's row, never silent.
+
+The usual set-up is a free tier of an otherwise paid model for *strong*, and something small and local for *light*:
+
+```json
+"divide": {
+  "enabled": true,
+  "auto": true,
+  "strong": ["openrouter/nvidia/nemotron-3-ultra-550b-a55b:free", "gemini/gemini-3.7-flash"],
+  "standard": [],
+  "light": ["ollama/llama3.2:3b"],
+  "planner": "",
+  "strong_at": 4,
+  "max_subtasks": 6,
+  "parallel": 2
+}
+```
+
+*Suggest tiers from my vessels* (in *Workshop → Vessels*) proposes these from what is ready. It suggests the largest
+free cloud models (one per provider, so a rate limit can fall to another), and the smallest local model that Maria has
+actually seen. A preset's example names never count as installed. Nothing is saved until you agree.
+
+With *Decide for me* (`auto`) on, she divides on her own only when a request is large and has several parts, and only
+when the tiers lead to different vessels. Otherwise use the Divide mode or `/divide`. She never divides on her
+own when a message carries images or attachments. If you ask her to, the parts do not see them; only the final
+assembly does. What each part may see is described in [PRIVACY.md](PRIVACY.md#divided-tasks).
+
 ## The context window
 
 These are set in *Workshop → Context*:

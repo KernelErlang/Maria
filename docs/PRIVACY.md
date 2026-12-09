@@ -13,8 +13,14 @@ Everything she keeps lives in two private folders in your user profile (see the 
 - settings (`settings.json`), covenants (`mcp.json`), API keys (`secrets.json`) and the access token.
 
 On Linux and macOS, the folders are created owner-only (0700) and the files 0600. On Windows, they live in your
-per-user `AppData` folders, which are private to your account by default. The files are **not encrypted**: anyone who
-can read your user account's files can read them. Use full-disk encryption if that matters to you.
+per-user `AppData` folders, and Maria creates each of her folders with its own protected access list: only you,
+SYSTEM and the Administrators group, with nothing inherited from the folder above. At every start she reads those
+access lists back. If anyone else can open her files, or the folder is owned by someone else, she warns you in the
+window and in `maria doctor`. `maria doctor --repair` makes the folders private again. (On Linux and macOS a file
+inside a private folder counts as private, because no one else can reach it.)
+
+The files are **not encrypted**: anyone who can read your user account's files can read them. Use full-disk
+encryption if that matters to you.
 
 There is no telemetry, no update check and no analytics. The interface loads nothing from the internet: fonts, art,
 scripts and sounds are all local.
@@ -31,6 +37,7 @@ Data leaves your machine only in these cases:
 | **DuckDuckGo** or your **SearXNG** | When she uses `web_search` | The search query |
 | The **website** in question | When she uses `fetch_url` | A normal page request |
 | An **MCP server** you bound | When she calls one of its tools, with your leave | The tool's arguments. What the server does next is up to it. |
+| A **cloud model**, for one part of a divided task | When a part's tier leads to a cloud vessel, under the same veil and consent | That part's instructions, your request, and the results of the parts it depends on (see below) |
 | A **provider's model list** | When you add a key or refresh a provider | Your API key, as authentication. No conversation is sent. |
 
 A local model, whether on this machine or on your LAN, sees whatever it needs, and nothing more leaves through it.
@@ -66,6 +73,20 @@ These are set in *Workshop → Privacy*:
 | Note excerpts | off | On lets cloud vessels use the notes tools, grounded answers and a cloud embedder |
 | Redact secrets | on | Strips anything that looks like an API key, token or password from what cloud vessels receive |
 | Fetch private addresses | off | Lets `fetch_url` reach `localhost` and LAN addresses. Off, a hidden prompt in a web page cannot make her probe your network. |
+
+## Divided tasks
+
+When a task is divided (see [MODELS.md](MODELS.md#dividing-the-hunt)), every vessel involved passes the same gate as a
+normal answer: a veiled conversation skips cloud vessels, and a cloud provider asks your consent first (once per
+conversation, even when parts run side by side). What each one sees is smaller than a normal answer:
+
+- **The planner** sees your request and a short excerpt of the last few messages.
+- **Each part** sees only your request, its own instructions and the results of the parts it depends on. Never your
+  memories, your notes, attachments or the rest of the conversation. Secrets are redacted for cloud vessels, as
+  usual.
+- **The assembly** is written by the conversation's own vessel, with the usual context.
+
+Parts have no tools. They cannot read files, search the web or change anything.
 
 ## Dreams
 

@@ -1,0 +1,91 @@
+---
+purpose: "Every change set to Maria, newest first, with the reason for it"
+update_when: "After every change set (and add one line to the log in CLAUDE.md)"
+status: active
+---
+
+# Changelog
+
+Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
+
+## 2026-12-09: notes for agents, and guides brought up to date (the commit after `4aed576`)
+
+- `CLAUDE.md` and `AGENTS.md` at the root, and this folder, `docs/agents/`, by category: rules, status, changelog,
+  code map, workflow, testing, invariants, decisions and Kira. *Why:* the owner asked for a record that lets an agent
+  pick up the work with the full picture, organised like Kira's notes.
+- README: installers, *Dividing the hunt*, *Let her rest*, `maria stop`, troubleshooting, development. Guides: division
+  in `MODELS.md`, Windows access lists and divided tasks in `PRIVACY.md`, Kira's faults and the Windows row in
+  `KIRA_PARITY.md`, division, rest and installers in `ARCHITECTURE.md`.
+
+## 2026-12-09: let her rest, and install her in one line (`4aed576`)
+
+- `POST /api/rest`, `maria stop`, and *Let her rest* in the palette, `/rest` and *Workshop → System*. The window shows
+  a quiet resting screen instead of the "connection lost" warning. *Why:* a shortcut starts her without a terminal, so
+  there was no Ctrl+C.
+- `install.sh` (Linux and macOS), `install.ps1` (Windows), `Install Maria.bat` and `Install Maria.command`: a private
+  virtual environment, a `maria` launcher on `PATH`, a menu entry, `Maria.app` or Start menu and desktop shortcuts.
+  Optional parts are installed separately. They update in place and uninstall only what they made. *Why:* the owner
+  asked for a one-line or one-click install.
+- `src/maria/static/art/maria.ico`, and `.gitattributes` to pin the installers' line endings.
+- Fix: the event stream's reader cancelled a broken stream with a promise that nobody caught, which logged an
+  unhandled rejection whenever the server stopped.
+- Tests: `test_installers.py` (4), and a server test for `/api/rest`.
+
+## 2026-12-09: dividing the hunt (`0515f70`)
+
+- `agent/divide.py`: plans are validated (ids renumbered, cycles broken, count capped, extreme ratings tempered); tiers
+  by complexity; an order that puts strong parts first and lifts the parts they need; batches; tier chains with
+  fallbacks; prompts for the planner, the parts and the assembly; tier suggestions. *Why:* the owner asked that complex
+  subtasks go first to a better model, such as a free tier of a paid one, and the rest to lighter or local models.
+- `agent/runner.py`: division before the answer, consent shared by parallel parts, redaction for cloud parts,
+  `division` and `subtask` events, a saved `division` record.
+- Settings `divide` (`DivideSettings`), `GET /api/divide/suggest`, mode `divide` in the API and in `maria ask`.
+- Interface: the Divide mode chip, `/divide`, a live and saved division card, *Workshop → Vessels → Dividing the hunt*.
+- Tier suggestions offer a local model only once Maria has seen it (discovered, refreshed, added by hand, or in use).
+  *Why:* the browser check showed a suggestion of `llama3.2` from an Ollama that was not running.
+- `dev/stage.py`, the scripted staging server, now with a division scenario; `docs/screenshots/divide.jpg`.
+- `tests/conftest.py` holds the shared `make_app` fixture. Tests: `test_divide.py` (11) and a server test.
+
+## 2026-12-09: Kira's faults, and private folders on Windows (`ae04ea2`)
+
+- `vault/grounding.py`: lenient JSON repair, salvage of a cut-off reply, near-miss quotations corrected to the exact
+  words (never when a number or negation differs), quotes re-attributed to the passage that holds them, single bad
+  claims dropped, draft and unsettled notes detected from their markers, numeric conflicts across notes, and an honest
+  no-match when the evidence is weak. *Why:* the owner asked whether Kira's recorded faults were fixed in Maria; before
+  this, only the prompt asked the model to flag drafts.
+- `winacl.py` and `paths.py`: on Windows, folders are created with a protected access list (the user, SYSTEM,
+  Administrators) and read back at every start; `maria doctor --repair` re-applies it; the window warns of exposed
+  files. *Why:* the owner asked that the folder privacy check be done, as Kira does.
+- Tests: seven in `test_vault.py`, one in `test_agent.py`, seven in `test_privacy.py`.
+
+## 2026-12-09: the README and guides, with screenshots (`9ee32ce`)
+
+- README with a tour in pictures, every feature, the Kira parity table, shortcuts, commands, configuration, security,
+  troubleshooting and credits; guides `MODELS`, `MEMORY`, `MCP`, `PRIVACY`, `ARCHITECTURE`, `KIRA_PARITY`.
+
+## 2026-12-09: faults found while writing the docs (`d6a3799`)
+
+- A bare `maria` crashed and rotated the token on every start. Note embeddings stay local unless notes may be shared
+  with the cloud. Maria as an MCP server respects memory autonomy. `/remember` guesses the kind of memory. A test for
+  each.
+
+## 2026-12-09: the interface (`06e7128`)
+
+- Original SVG art drawn in code, six themes, particles, sounds, streaming chat with thoughts, tool and approval cards,
+  branches, duels, voice; the Journal, Archive, Covenants, Rituals and Workshop; command palette, search, shortcuts,
+  onboarding; a PWA; vendored OFL fonts.
+
+## 2026-12-09: the server, CLI and MCP server (`a02e5b8`)
+
+- FastAPI with token, host and CSRF guards and SSE; the terminal chat, `ask`, `setup`, `doctor`, memory, index,
+  covenant, backup and restore commands; Maria as an MCP server; reading attachments.
+
+## 2026-12-09: notes, covenants and the agent loop (`7fa14ce`)
+
+- The guarded notes folder, hybrid retrieval and grounded answers; web search and fetching; the MCP client and
+  covenant manager; the tool registry; the context-window planner; the turn runner; rituals.
+
+## 2026-12-09: the foundation (`35a3487`)
+
+- Settings and secrets, streaming clients (OpenAI-compatible, Ollama, an offline demo), routing with fallback chains,
+  the SQLite archive with branching conversations, the memory bank and its journal, reflection and local commands.

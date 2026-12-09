@@ -44,6 +44,10 @@ the command line use that object.
    action protocol. Each call is parsed, validated against its schema, checked for permission, executed with a
    timeout, timed and reported (`tool_start` / `tool_end`). Writes wait for a human through `Approvals`. The loop is
    bounded by `max_iterations`, and repeated identical calls are refused.
+   *Divided tasks* (`agent/divide.py`) insert a step here. A planner splits the request into rated parts. Each part
+   runs on the first ready vessel of its tier, through the same veil and consent gate, with no tools and only the
+   context it needs: strong parts first and alone, lighter parts side by side. Their results reach the final pass as
+   a block of data in the system prompt. The live progress streams as `division` and `subtask` events.
 6. **Failure is handled in place.** A model that refuses native tools is switched to JSON and remembered (`model_caps`
    table). A context-length error trims and retries once. Rate limits and outages fall to the next candidate in the
    same route.
@@ -122,6 +126,9 @@ The `Guard` ASGI middleware in `server/app.py` checks every request:
 - on state-changing methods, the `X-Maria` header and a same-origin `Origin`;
 - security headers: CSP, `X-Frame-Options: DENY`, `no-store` for the API.
 
+`POST /api/rest` (*Let her rest*, `maria stop`) asks the launcher to stop the server. It works only when the server
+was started by `maria`, which hands the app a `rest` hook (and, in desktop mode, closes the window too).
+
 See [PRIVACY.md](PRIVACY.md).
 
 ## Tests
@@ -133,4 +140,16 @@ fake MCP server (`tests/fake_mcp_server.py`) runs over stdio. It covers:
 - memory: the store, de-duplication, budgets, the journal round trip and reflection validation;
 - the vault's guards, retrieval and grounding;
 - the MCP client, manager and server;
-- the server's security guard, and the CLI.
+- the server's security guard, and the CLI;
+- task division: plan validation, tiers, order, batches, fallbacks, the veil and the assembled answer;
+- folder privacy, including Windows access lists parsed from raw security descriptors;
+- the installers' safety rules: they remove only what they made, and never her data.
+
+## Installers
+
+`install.sh` (Linux and macOS) and `install.ps1` (Windows) create a private virtual environment outside her data
+folders, install Maria from the folder they sit in or from a GitHub archive (falling back to `git`, which can use the
+user's own login), then install the optional parts separately, read from Maria's own package metadata. They add a
+`maria` launcher on `PATH` and a shortcut. Everything they create carries a `maria-installer` mark, and `--uninstall`
+removes only marked things. `Install Maria.bat` and `Install Maria.command` are double-click wrappers. The
+`.gitattributes` file pins their line endings.

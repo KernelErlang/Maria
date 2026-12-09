@@ -26,7 +26,7 @@ deliberately differs.
 | `cli.py` | A setup wizard; interactive chat by default; one-shot commands; `--version`; `--tool-mode` | `maria setup`. Bare `maria` opens her window, and `maria chat` is the terminal. `maria ask "…"` (with `--json`), `--version`, `--tool-mode`. |
 | Cloud routing (PR #10) | LiteLLM aliases (`reasoning`, `general`, `agentic`) with ordered fallback | Built-in routes (`general`, `reasoning`, `agentic`, `vision`, `fast`) with ordered fallback within a route. A LiteLLM gateway still works as a provider, treated as cloud. |
 | KIRA-007 (proposed) | Explicit consent before task data reaches a remote model. Ask again if a fallback changes the destination. Denial prevents the request. | Implemented by the **veil**. *Ask* shows the provider, the model and what would be shared. Consent is per provider, so a fallback to a new provider asks again. A refusal sends nothing. *Veiled* never leaves the machine. |
-| `windows_privacy.py` | On Windows, verifies the ACLs of private cache folders and creates them privately | **Not reproduced.** Maria keeps her files in the per-user `%APPDATA%` and `%LOCALAPPDATA%` folders, which are private by default, but she does not inspect their ACLs. On Linux and macOS she sets 0700 folders and 0600 files. |
+| `windows_privacy.py` | On Windows, verifies the ACLs of private cache folders and creates them privately | [`winacl.py`](../src/maria/winacl.py) and [`paths.py`](../src/maria/paths.py): folders are created with a protected access list (you, SYSTEM, Administrators); every start reads the access lists and owners back and warns of anyone else; `maria doctor --repair` re-applies them. On Linux and macOS: 0700 folders and 0600 files. The access-list logic is unit-tested on raw security descriptors; the Windows API calls themselves have not yet run on a Windows machine. |
 
 ## Typed commands
 
@@ -38,6 +38,24 @@ deliberately differs.
 | `/memory forget ID` | Archives the memory. `/memory restore ID` undoes it; `maria memory forget ID --hard` erases it. |
 | `/personality show` · `set TEXT` · `reset` | The same, plus `/personality intensity 0-3` |
 | `/ask QUESTION` | The same: an answer without tools. Also `/notes …` (grounded) and `/web …` |
+
+## Kira's recorded faults, and what Maria does about them
+
+Kira's retrieval benchmark (its `benchmarks/RESULTS.md`) records live-model cases that failed. Maria's grounded answers
+were changed so that each failure mode is either repaired or reported honestly:
+
+| Kira case | What went wrong there | What Maria does | Test |
+|---|---|---|---|
+| L02 quoted phrase | A reply in a broken format (nested quotes) was rejected outright | Lenient JSON repair; if one claim is still bad, only that claim is dropped and the answer is marked partial | `test_malformed_and_cut_off_replies_are_repaired_or_salvaged`, `test_one_bad_claim_is_dropped_not_the_whole_answer` |
+| L03 altered quote | The model changed one word ("Revisit" to "Revise"), so the whole answer was rejected | A near-miss quotation is replaced by the note's exact words and marked as corrected, unless a number or a negation differs | `test_an_altered_quotation_is_replaced_by_the_notes_exact_words`, `test_a_changed_number_or_negation_is_never_corrected` |
+| L05 output limit | Long cross-note answers were cut off and lost | Complete claims are salvaged from a cut-off reply, and the answer says it was cut short | `test_malformed_and_cut_off_replies_are_repaired_or_salvaged` |
+| L06 conflicting drafts | Two unapproved drafts were presented as a settled fact | Notes are classed as draft or unsettled from their status line, file name or title (not from passing mentions); conflicting numbers across notes are detected; a claim resting only on drafts carries a warning and says no version is approved | `test_conflicting_drafts_are_never_presented_as_settled`, `test_note_status_reads_markers_not_mentions` |
+| L07 honest no-match | Unverified quotations about unrelated notes instead of "not found" | When the best evidence is weak, Maria says plainly that the notes do not answer the question, and unverifiable claims are dropped | `test_weak_evidence_gives_an_honest_no_match`, `test_notes_answer_with_weak_evidence_says_nothing_was_found` |
+| L09 wrong passage | A correct quote was filed under the wrong passage, so it was rejected | The quote is found in the passage that really holds it and re-attributed there | `test_grounded_answers_verify_quotes` |
+
+These fixes are tested with scripted model replies that reproduce each failure. They have not been re-run against
+Kira's live-model benchmark, so they show that the failure modes are handled, not how often a given model triggers
+them.
 
 ## Deliberate differences
 

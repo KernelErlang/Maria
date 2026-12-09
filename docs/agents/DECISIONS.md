@@ -1,0 +1,58 @@
+---
+purpose: "Why Maria is built the way she is, so that later changes do not undo a choice by accident"
+update_when: "A design choice is made that someone might later question"
+status: active
+---
+
+# Decisions
+
+Each entry gives the choice, the reason, and what was given up. Newest last.
+
+**D1. One Python process, FastAPI, and plain ES modules with no build step.** Anyone with Python can run her, there
+is no Node toolchain to install, and the strict Content-Security-Policy (no inline scripts) is easy to keep. Given up:
+framework conveniences in the interface.
+
+**D2. One SQLite file, with compressed message bodies and FTS5 indexes.** It keeps storage small for years, needs no
+server, and backs up as one file. Notes are never copied into it: the passage index is a separate, derived store.
+
+**D3. A human-readable journal (`MARIA_MEMORY.md`) synced in both directions.** The user can read and correct what
+she remembers with any editor. An unreadable journal is preserved, not applied.
+
+**D4. A token, a host check and an `X-Maria` header, even on loopback.** Any web page can send requests to
+`127.0.0.1`. Without these, a page could read her memories or write notes.
+
+**D5. A veil per conversation, and consent per cloud provider.** A user can mix local and cloud models without
+losing track of what leaves the machine. A LiteLLM gateway counts as cloud, because it forwards to cloud providers.
+
+**D6. Routing by inspecting the request, with fallbacks only within the route.** No extra model call is spent on
+choosing a model, and a fallback never jumps to a model of a different kind.
+
+**D7. Grounded answers repair what they safely can, and say what they cannot.** A near-miss quotation is replaced by
+the note's exact words, but never when a number or negation differs, because that changes the meaning. One bad claim
+is dropped, not the whole answer. Weak evidence produces "the notes do not say", not a guess. Drafts are recognised
+from markers (a status line, the file name, the title), not from the word "draft" in passing.
+
+**D8. Dividing a task only when it changes which vessel does the work.** Division costs extra calls; if every tier
+leads to the same vessel, it only adds time. Strong parts run one at a time, because free tiers of strong models have
+strict rate limits. Parts get no tools, memories or notes: they are often cloud models, and a part only needs its own
+instructions. The conversation's own vessel writes the final answer, so her voice and the context stay whole.
+
+**D9. Tier suggestions offer only local models Maria has seen.** Preset model names are examples, not proof that a
+model is installed. A suggestion that cannot run is worse than none.
+
+**D10. On Windows, a protected access list for her folders, checked at every start.** Per-user `AppData` folders are
+usually private, but inherited permissions can widen them (shared or redirected profiles). Only the user, SYSTEM and
+Administrators may enter. The access lists are parsed in pure Python, so the logic is testable on any system, and
+the result is reported and repaired on request, never silently changed.
+
+**D11. Installers make a private virtual environment outside her data, and remove only what they marked.** Updating
+or removing the program can never touch her memories. Optional parts are installed on their own, so one that will
+not build cannot block the install. No administrator rights. For a private repository, they fall back to `git`, which
+can use the user's own login. On Windows and macOS the shortcut opens her own window, so closing it stops her; Linux
+uses the browser, because her own window would need system GUI libraries.
+
+**D12. *Let her rest* works only for a server started by `maria`.** The launcher owns the server, so the API asks the
+launcher to stop it (answering 409 otherwise). In desktop mode, the window closes too.
+
+**D13. Kira is a reference, never a dependency or a source of code.** Maria re-implements Kira's guarantees in
+original code, and Kira's repository is never written to. See [KIRA.md](KIRA.md).

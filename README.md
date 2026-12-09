@@ -45,10 +45,12 @@ a code block or a step.
 
 - [Highlights](#highlights)
 - [Quick start](#quick-start)
+  - [Install in one line or one click](#install-in-one-line-or-one-click)
 - [A tour](#a-tour)
 - [Features](#features)
   - [Conversation](#conversation)
   - [Vessels: local and free cloud models](#vessels-local-and-free-cloud-models)
+  - [Dividing the hunt: hard parts to strong vessels](#dividing-the-hunt-hard-parts-to-strong-vessels)
   - [The context window](#the-context-window)
   - [Her memory](#her-memory)
   - [The Archive: your notes](#the-archive-your-notes)
@@ -71,7 +73,8 @@ a code block or a step.
 
 Deeper guides live in [`docs/`](docs): [models](docs/MODELS.md), [memory](docs/MEMORY.md), [MCP](docs/MCP.md),
 [privacy and security](docs/PRIVACY.md), [architecture](docs/ARCHITECTURE.md) and the full
-[Kira parity map](docs/KIRA_PARITY.md).
+[Kira parity map](docs/KIRA_PARITY.md). Notes for AI coding agents working on Maria are in
+[`docs/agents/`](docs/agents/README.md), starting from [`CLAUDE.md`](CLAUDE.md).
 
 ## Highlights
 
@@ -86,6 +89,9 @@ Deeper guides live in [`docs/`](docs): [models](docs/MODELS.md), [memory](docs/M
   on your machine. OpenRouter's free models, Google Gemini, Groq, Cerebras, Mistral, GitHub Models, Hugging Face,
   NVIDIA NIM and SambaNova in the cloud. Any other OpenAI-compatible server or LiteLLM gateway also works. Switch per
   conversation or per answer, and set fallback chains for when a free tier runs dry.
+- **She divides great tasks.** Ask for something large and many-sided, and she splits it into parts, rates each
+  part's complexity and importance, and sends only the hardest parts, first, to your strongest vessel (a free tier
+  of an otherwise paid model, say). Lighter, local or free vessels do the rest, and she assembles the answer.
 - **A context window that never silently forgets.** A token budget plans every request. A meter shows how full the
   window is. When it fills, older pages are condensed into a running summary.
 - **Everything Kira does.** A guarded notes folder, exact and keyword search, hybrid passage retrieval, and grounded
@@ -96,14 +102,55 @@ Deeper guides live in [`docs/`](docs): [models](docs/MODELS.md), [memory](docs/M
 - **Privacy by default.** Each conversation has a veil. Veiled conversations never leave your machine. By default, a
   cloud model must ask your consent before it reads a conversation. Dreams are incognito conversations that are never
   written to disk.
+- **One line to install.** An installer for Linux and macOS, another for Windows, and double-click versions of
+  both. Each sets up a private Python environment, a `maria` command and a shortcut, and updates or removes itself
+  cleanly.
 - **Effort-saving touches throughout.** A command palette, slash commands, saved prompts ("incantations"), drafts,
   branches, voice dictation and read-aloud, follow-up suggestions, rituals, exports, backups and a one-command doctor.
 
 ## Quick start
 
-**You need** Python 3.11 or newer. A local model server such as [Ollama](https://ollama.com) or
-[LM Studio](https://lmstudio.ai) is optional, as is a free cloud API key. With neither, Maria opens with a scripted
-demo vessel so you can explore.
+### Install in one line or one click
+
+**Linux and macOS** (in a terminal):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/KernelErlang/Maria/main/install.sh | sh
+```
+
+**Windows** (in PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/KernelErlang/Maria/main/install.ps1 | iex
+```
+
+**Or with a double-click.** Download the repository (*Code → Download ZIP*), unzip it, and open
+**`Install Maria.bat`** on Windows or **`Install Maria.command`** on macOS. On Linux, run `sh install.sh` in the
+folder. The installer works from that folder, then opens Maria. The first time, macOS may refuse a downloaded
+script: right-click it, choose *Open*, then *Open* again.
+
+Each installer:
+
+- finds Python 3.11 or newer. If there is none, the Windows installer offers to fetch Python 3.12 with `winget`; on
+  Linux and macOS it says how to get one (or uses [uv](https://docs.astral.sh/uv/) if you have it);
+- puts Maria in a private Python environment of her own (`~/.local/share/maria-app`, or
+  `%LOCALAPPDATA%\Programs\Maria`), separate from your other Python packages;
+- adds a `maria` command to your `PATH`, plus a shortcut: the applications menu on Linux, `~/Applications/Maria.app`
+  on macOS, and the Start menu and desktop on Windows. On macOS and Windows the shortcut opens her in her own
+  window, and closing it lets her rest;
+- installs the optional parts (PDF reading, her own window) separately, so one that cannot be built on your machine
+  never blocks the rest;
+- needs no administrator rights, updates Maria when run again, and removes only what it made:
+  `sh install.sh --uninstall`, or `install.ps1 -Uninstall`. Her memories and settings are never touched.
+
+Options include `--ref` (a branch or tag), `--from` (a folder or archive URL), `--extras`, `--no-shortcut` and
+`--launch`. Run `sh install.sh --help`, or read the top of [`install.ps1`](install.ps1).
+
+> **Before the one-liners work** this repository must be public, and the code must be on its `main` branch. Until
+> then, use the double-click installers from a download or a clone. Alternatively, run the installer with
+> `--ref <branch>` (`-Ref` on Windows), which can then use your own `git` login to fetch a private repository.
+
+**By hand**, for development:
 
 ```bash
 git clone https://github.com/KernelErlang/Maria.git
@@ -117,7 +164,8 @@ maria                              # the same as: maria serve
 `maria` starts her server on `http://127.0.0.1:7777` and opens your browser with an access token. If she is already
 running, it simply opens her window. A short
 first-night guide asks your name, a model, a default veil, her manner, an optional notes folder and a theme. Each
-choice is saved as you make it, and each can be changed later.
+choice is saved as you make it, and each can be changed later. When she was opened from a shortcut, stop her with
+*Let her rest* (command palette, `/rest`, or *Workshop → System*) or `maria stop`.
 
 The `all` extra adds `pywebview` (a native window: `maria serve --desktop`) and `pypdf` (reading PDF attachments).
 Word documents, text and images need no extras.
@@ -150,6 +198,12 @@ converses in the terminal, and `maria ask "question"` answers once and exits.
 | **Her journal.** Every memory she keeps, in your keeping: amend, pin, archive or erase. Pending memories await your approval when you want her to ask first. | **The Archive.** Browse, read, search and edit your notes, connect a folder, and rebuild the search index. |
 | ![The workshop (settings) on the Vessels tab](docs/screenshots/workshop.jpg) | ![The command palette listing actions, conversations and incantations](docs/screenshots/palette.jpg) |
 | **The workshop.** Vessels, manner and voice, memory, privacy, context, tools, appearance and system, each with plain explanations. | **The command palette** (Ctrl K). Every action, conversation and saved prompt, a few keystrokes away. |
+
+![A divided task: four parts rated for complexity and importance, the hardest sent first to a strong cloud vessel and the rest to local ones, then one assembled answer](docs/screenshots/divide.jpg)
+
+**Dividing the hunt.** A large request split into parts. The hardest went first to the strong vessel, and the rest
+to lighter local ones. Each row shows its tier, complexity (◆), importance (▮), the vessel that did it and how long
+it took.
 
 ![All six themes: Astral Clocktower, Blood Moon, Fishing Hamlet, Hunter's Dream, Cainhurst and Parchment](docs/screenshots/themes.jpg)
 
@@ -210,6 +264,38 @@ Maria calls models *vessels*. A model is named `provider/model`, for example `ol
   are only ever shown masked and are never included in backups.
 
 More in [docs/MODELS.md](docs/MODELS.md).
+
+### Dividing the hunt: hard parts to strong vessels
+
+A large request often mixes a few hard parts with many easy ones. Maria can split it and give each part the vessel
+it deserves:
+
+1. **Plan.** A planner vessel (the conversation's, unless you choose one) splits the request into self-contained parts
+   (six at most, by default). It rates each part's **complexity** and **importance** from 1 to 5, and names the parts
+   it depends on. The planner sees the request and a short excerpt of the last few messages. Maria then checks the
+   plan: she renumbers the parts, breaks circular dependencies, and tempers a complexity rating that is far from what
+   the part's own words suggest.
+2. **Tier.** Parts of complexity 4 or more are **strong**, 2 or less **light**, and the rest **standard**. Each tier
+   has its own chain of vessels. *Strong* is the place for a free tier of an otherwise paid model, with fallbacks
+   after it. *Light* suits a small local model.
+3. **Order.** Strong parts go first, then the most important, then the most complex. A part that a more urgent part
+   needs is moved up with it. Strong parts run one at a time, so a strict rate limit is respected. Independent
+   lighter parts run side by side (two at once, by default).
+4. **Run.** Each part sees only the request, its own instructions and the results of the parts it depends on: never
+   your memories, notes or the rest of the conversation. If a vessel is rate-limited or down, the next in its tier
+   takes over, then the standard vessels, then the conversation's own vessel.
+5. **Assemble.** The conversation's vessel receives the parts' results as data (not instructions), checks them
+   against each other, covers anything a part could not finish, and writes the answer in her voice.
+
+Use the **Divide** mode chip, or `/divide your task`. With *Decide for me* on, she also divides large, many-part
+requests on her own, but only when your tiers lead to different vessels; otherwise dividing would only cost time.
+In *Workshop → Vessels → Dividing the hunt*, set the three tiers by hand, or press **Suggest tiers from my vessels**:
+she proposes the largest free cloud models for *strong* and your smallest local model for *light*, and asks before
+she saves anything.
+
+The veil still holds. In a veiled conversation, cloud vessels are skipped. A cloud vessel still asks your consent,
+once per conversation, and secrets are still redacted on the way out. A live card shows each part's tier, ratings,
+vessel, status and time, and it is saved with the answer.
 
 ### The context window
 
@@ -404,6 +490,8 @@ You also choose what cloud vessels may see: memories (on by default), notes (off
 - **Installable app (PWA)** with an offline page, and app shortcuts for a new conversation, a dream and the journal.
 - **Native window** (`maria serve --desktop`), **LAN access** for your phone (`maria serve --lan`, token required),
   and a terminal client (`maria chat`).
+- **Let her rest.** Stop her server from the window (command palette, `/rest`, *Workshop → System*) or with
+  `maria stop`: handy when she was opened from a shortcut with no terminal. A second launch only reopens her window.
 - **`maria doctor`** examines everything: her folders, archive, journal, active model, local model servers, notes
   folder, MCP runtimes and each covenant. It suggests a remedy for each ailment, and is also in *Workshop → System*.
 - **Backups.** `maria backup` and `maria restore`, or *Workshop → System*, cover settings, covenants, conversations,
@@ -438,11 +526,14 @@ modified.
 - Web search and fetch.
 - Rituals, voice, attachments and vision.
 - Dreams and veils.
-- Backups and a doctor.
+- Dividing large tasks among vessels by difficulty.
+- Backups, a doctor, and one-line installers.
 
-One safeguard differs. On Windows, Kira also inspects the access-control lists of its private cache folders. Maria
-keeps her files in your per-user profile folders, which are private by default, but she does not inspect their ACLs.
-The line-by-line map is in [docs/KIRA_PARITY.md](docs/KIRA_PARITY.md).
+Kira's Windows safeguard is reproduced too. Maria creates her folders with a private access list and checks it at
+every start; this has been unit-tested, but not yet run on a Windows machine. Maria also handles the retrieval faults
+that Kira's own benchmark recorded (altered quotations, broken replies, unapproved drafts presented as settled,
+answers invented for questions the notes cannot answer). The line-by-line map, and a table of those faults, are in
+[docs/KIRA_PARITY.md](docs/KIRA_PARITY.md).
 
 ## Keyboard shortcuts
 
@@ -493,10 +584,11 @@ you type reaches this parser.
 maria                                        start her (or open her window if she is already running)
 maria serve [--port N] [--no-browser] [--desktop] [--lan] [--new-token]   the same, with options
 maria open                                   open the window of a Maria that is already running
+maria stop                                   let a running Maria rest (stop her server)
 maria chat [-m provider/model] [--veil open|ask|veiled] [--dream]          converse in the terminal
-maria ask "question" [-m …] [--mode normal|ask|notes|web] [--keep] [--json]  one answer, then exit
+maria ask "question" [-m …] [--mode normal|ask|notes|web|divide] [--keep] [--json]  one answer, then exit
 maria setup                                  guided first binding: name, model, notes, privacy
-maria doctor                                 examine everything and suggest remedies
+maria doctor [--repair]                      examine everything and suggest remedies (--repair: make her folders private)
 maria models [--all]                         list vessels and whether they are ready
 maria backup [out.zip] · maria restore archive.zip [--yes]
 maria token [--rotate]                       print the link that opens Maria with her token
@@ -559,6 +651,10 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
   need more memory.
 - **An MCP server will not start.** The catalogue needs Node.js (`npx`) or [uv](https://docs.astral.sh/uv/) (`uvx`)
   on your `PATH`. *Covenants* shows the server's error.
+- **The one-line installer fails to download.** The repository is private, or the code is not on `main` yet. Use
+  the double-click installer from a download, or `--ref <branch>`, which tries `git` with your own login.
+- **"Others may be able to open some of Maria's files."** Run `maria doctor --repair`. It makes her folders private
+  again (owner-only on Linux and macOS; on Windows, an access list of only you, SYSTEM and Administrators).
 - **"I do not recognise you, stranger."** The window was opened without her token. Use `maria open`, or
   `maria token` for a fresh link.
 
@@ -566,25 +662,29 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                     # 79 tests: memory, models, agent, vault, MCP, CLI and server security
+pytest -q                     # 111 tests: memory, models, agent, division, vault, privacy, MCP, server, installers
 ```
 
 The frontend is plain ES modules with no build step: edit [`src/maria/static/`](src/maria/static) and reload.
+To try the interface without any real model, run the scripted staging server:
+`python dev/stage.py /tmp/maria-stage 7790` (it prints the link; try the Divide mode).
 
 ```
 src/maria/
   cli.py, core.py           command line; the application object shared by CLI and server
   persona.py                her manner (original characterisation)
-  agent/                    the turn runner, tools and context-window planner
+  agent/                    the turn runner, tools, context-window planner and task division
   llm/                      providers, streaming clients, router, token estimates, <think> splitting
   memory/                   SQLite archive, memory bank, journal file sync, reflection, typed commands
   vault/                    guarded notes folder, hybrid retrieval, grounded answers
   mcp/                      MCP client, covenant manager and catalogue, Maria as an MCP server
   server/                   FastAPI app (JSON + SSE) with the security guard; launcher
-  rituals.py, web.py, attachments.py, safety.py, doctor.py, paths.py
+  rituals.py, web.py, attachments.py, safety.py, doctor.py, paths.py, winacl.py (Windows folder privacy)
   static/                   the interface: HTML, CSS, JS modules, SVG art, fonts, PWA files
 tests/                      pytest suite (with a fake MCP server)
-docs/                       guides and screenshots
+docs/                       guides and screenshots; docs/agents/ holds notes for AI coding agents
+dev/                        the scripted staging server for trying the interface
+install.sh, install.ps1     the installers (and their double-click versions)
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how a turn flows through the system.
