@@ -1,0 +1,439 @@
+// The Workshop: every setting, grouped. Changes save as you make them.
+
+import { get, post, put, patch, del, download } from './api.js';
+import { renderMarkdown } from './markdown.js';
+import {
+  h, iconEl, iconButton, button, toast, toastError, sheet, confirmDialog, promptDialog, modal, toggle, select, segmented, field, fieldRow, section,
+  fmtTokens, fmtBytes, relTime, copyText, debounce,
+} from './ui.js';
+import { state, emit, on, modelLabel } from './state.js';
+import { THEMES, sound } from './effects.js';
+import { voices, speak, canSpeak } from './voice.js';
+
+const getPath = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
+const toPatch = (path, value) => path.split('.').reduceRight((acc, key) => ({ [key]: acc }), value);
+
+export async function saveSetting(path, value, { quiet = true } = {}) {
+  try {
+    const settings = await patch('/api/settings', toPatch(path, value));
+    state.settings = settings;
+    emit('settings', settings);
+    if (!quiet) toast('Saved.', { kind: 'ok', timeout: 1200 });
+    return true;
+  } catch (error) {
+    toastError(error, 'Not saved');
+    return false;
+  }
+}
+
+export async function refreshModels() {
+  try {
+    const data = await get('/api/models');
+    state.models = data.models || [];
+    emit('models', state.models);
+  } catch { /* keep the old list */ }
+}
+
+async function refreshSettings() {
+  try { state.settings = await get('/api/settings'); emit('settings', state.settings); } catch { /* keep */ }
+}
+
+// -- control builders bound to a settings path --------------------------------------------------------------------
+const S = () => state.settings || {};
+const bool = (path) => toggle(getPath(S(), path), (value) => saveSetting(path, value));
+const seg = (path, options) => segmented(options, getPath(S(), path), (value) => saveSetting(path, value));
+const choose = (path, options) => select(options, getPath(S(), path), (value) => saveSetting(path, value));
+function number(path, { min, max, step = 1, width = '8rem', suffix } = {}) {
+  const input = h('input', { class: 'input', type: 'number', min, max, step, value: getPath(S(), path), style: { width } });
+  input.addEventListener('change', () => {
+    const value = Number(input.value);
+    if (Number.isNaN(value) || (min !== undefined && value < min) || (max !== undefined && value > max)) {
+      toast(`Choose a number between ${min} and ${max}.`, { kind: 'warn' });
+      input.value = getPath(S(), path);
+      return;
+    }
+    saveSetting(path, step < 1 ? value : Math.round(value));
+  });
+  return suffix ? h('span', { class: 'row' }, input, h('span', { class: 'faint small' }, suffix)) : input;
+}
+function range(path, { min, max, step, format = (v) => v }) {
+  const label = h('span', { class: 'mono', style: { minWidth: '3.5rem', textAlign: 'right' } }, format(getPath(S(), path)));
+  const input = h('input', { type: 'range', class: 'range', min, max, step, value: getPath(S(), path), style: { width: '11rem' } });
+  const save = debounce((v) => saveSetting(path, v), 350);
+  input.addEventListener('input', () => { label.textContent = format(Number(input.value)); save(Number(input.value)); });
+  return h('span', { class: 'row' }, input, label);
+}
+function text(path, { placeholder = '', width = '16rem', code = false, nullable = false } = {}) {
+  const input = h('input', { class: ['input', code && 'code'], placeholder, value: getPath(S(), path) ?? '', style: { width } });
+  input.addEventListener('change', () => saveSetting(path, nullable && !input.value.trim() ? null : input.value.trim()));
+  return input;
+}
+
+// -- the sheet ------------------------------------------------------------------------------------------------------------
+const TABS = [
+  { id: 'vessels', label: 'Vessels' }, { id: 'manner', label: 'Manner & voice' }, { id: 'memory', label: 'Memory' },
+  { id: 'privacy', label: 'Privacy' }, { id: 'context', label: 'Context' }, { id: 'tools', label: 'Tools' },
+  { id: 'appearance', label: 'Appearance' }, { id: 'system', label: 'System' },
+];
+
+export function openWorkshop(tab) {
+  return sheet({
+    name: 'workshop', title: 'THE WORKSHOP', sub: 'Every setting; each change is kept at once', iconName: 'workshop',
+    tabs: TABS, tab, render: renderTab,
+  });
+}
+
+async function renderTab(tab, body, s) {
+  await refreshSettings();
+  switch (tab) {
+    case 'vessels': return vessels(body, s);
+    case 'manner': return manner(body, s);
+    case 'memory': return memory(body);
+    case 'privacy': return privacy(body, s);
+    case 'context': return context(body);
+    case 'tools': return tools(body);
+    case 'appearance': return appearance(body, s);
+    default: return system(body, s);
+  }
+}
+
+// -- vessels ---------------------------------------------------------------------------------------------------------------
+async function vessels(body, s) {
+  await refreshModels();
+  const available = state.models.filter((m) => m.available && m.enabled !== false);
+  const options = (blank) => [
+    ...(blank ? [{ value: '', label: blank }] : []),
+    ...groupOptions(available),
+  ];
+  const routing = S().routing;
+  body.append(
+    section('Her vessels',
+      h('p', { class: 'lead' }, 'Maria thinks through a model: a vessel. Local vessels (Ollama, LM Studio, llama.cpp…) keep everything on this machine; cloud vessels are free or paid services that see what you send them.'),
+      fieldRow('Default vessel', 'Used unless a conversation chooses another.', choose('active_model', options())),
+      fieldRow('Utility vessel', 'For titles, suggestions, summaries and reflection. A small local model is ideal; blank uses the conversation’s vessel.',
+        choose('utility_model', options('Same as the conversation'))),
+      fieldRow('Routing', 'Manual: always the chosen vessel. Auto: she picks a vessel per message by its nature (reasoning, coding and tools, images, quick replies).',
+        segmented([{ value: 'manual', label: 'Manual' }, { value: 'auto', label: 'Auto' }], routing, async (value) => { await saveSetting('routing', value); s.refresh(); })),
+      routing === 'auto' ? routesEditor(available, s) : null,
+      h('div', { class: 'row wrap', style: { marginTop: '.6rem' } },
+        button('Seek local vessels', async (event) => {
+          const b = event.currentTarget;
+          b.disabled = true;
+          try {
+            const r = await post('/api/providers/discover');
+            const servers = (r.found || []).filter(Boolean);
+            const found = servers.reduce((a, x) => a + (x.models?.length || 0), 0);
+            toast(found ? `She found ${found} model${found === 1 ? '' : 's'} in ${servers.map((x) => x.name).join(', ')}.` : 'No local server answered. Start Ollama, LM Studio or another, then seek again.', { kind: found ? 'ok' : 'warn' });
+            s.refresh();
+          } catch (error) { toastError(error); } finally { b.disabled = false; }
+        }, { kind: 'primary', iconName: 'search' }),
+        button('Add a provider', () => addProvider(s), { iconName: 'plus' }))),
+  );
+  const providers = S().providers || [];
+  const local = providers.filter((p) => p.locality_effective === 'local' && p.kind !== 'demo');
+  const cloud = providers.filter((p) => p.locality_effective === 'cloud');
+  const demo = providers.filter((p) => p.kind === 'demo');
+  body.append(section('On this machine', ...local.map((p) => providerCard(p, s))),
+    section('In the cloud', h('p', { class: 'lead' }, 'Free keys are enough for most: OpenRouter’s free models, Google AI Studio, Groq, GitHub Models and others. A conversation asks your consent before any cloud vessel reads it, unless you change that in Privacy.'),
+      ...cloud.map((p) => providerCard(p, s))),
+    section('Rehearsal', ...demo.map((p) => providerCard(p, s))));
+}
+
+function groupOptions(models) {
+  const groups = new Map();
+  for (const m of models) {
+    const key = `${m.provider_name} (${m.locality})`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ value: m.ref, label: `${m.model}${m.context ? ` · ${fmtTokens(m.context)}` : ''}` });
+  }
+  return [...groups].map(([label, opts]) => ({ label, options: opts }));
+}
+
+function routesEditor(available, s) {
+  const routes = S().routes || {};
+  const names = { general: 'General conversation', reasoning: 'Hard reasoning', agentic: 'Tools and code', vision: 'Images', fast: 'Quick replies' };
+  return h('div', { class: 'card', style: { margin: '.6rem 0' } },
+    h('div', { class: 'small muted', style: { marginBottom: '.4rem' } }, 'For each kind of message, the vessels to try in order (the first that is ready answers; the rest are fallbacks).'),
+    ...Object.keys(names).map((route) => {
+      const list = routes[route] || [];
+      const save = (next) => saveSetting('routes', { ...routes, [route]: next }).then(() => s.refresh());
+      return fieldRow(names[route], null, h('div', { class: 'model-list' },
+        ...list.map((ref, i) => h('span', { class: 'model-pill' }, `${i + 1}. ${modelLabel(ref)}`,
+          h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => save(list.filter((x) => x !== ref)), html: '×' }))),
+        select([{ value: '', label: '+ add' }, ...groupOptions(available.filter((m) => !list.includes(m.ref)))], '', (value) => value && save([...list, value]), { cls: 'select' })));
+    }));
+}
+
+function providerCard(p, s) {
+  const models = state.models.filter((m) => m.provider === p.id);
+  const key = p.key || {};
+  const setProvider = async (changes, message) => {
+    try { state.settings = await patch(`/api/providers/${p.id}`, changes); emit('settings', state.settings); if (message) toast(message, { kind: 'ok' }); await refreshModels(); s.refresh(); } catch (error) { toastError(error); }
+  };
+  const status = h('span', { class: 'small faint' });
+  const url = h('input', { class: 'input code', value: p.base_url, style: { width: '100%' } });
+  url.addEventListener('change', () => setProvider({ base_url: url.value.trim() }, 'Address saved.'));
+  return h('div', { class: ['card', p.enabled && 'hl'], style: { opacity: p.enabled ? 1 : 0.78 } },
+    h('div', { class: 'card-head' },
+      iconEl(p.locality_effective === 'local' ? 'candle' : 'cloud'), h('b', {}, p.name),
+      h('span', { class: `loc ${p.locality_effective}` }, p.locality_effective),
+      key.present ? h('span', { class: 'badge ok', 'data-tip': key.source === 'env' ? 'From an environment variable' : 'In her private secrets file' }, iconEl('lock'), key.masked)
+        : key.required ? h('span', { class: 'badge warn' }, 'needs a key') : null,
+      h('div', { class: 'card-actions' }, toggle(p.enabled, (value) => setProvider({ enabled: value }), `Enable ${p.name}`))),
+    p.preset?.blurb ? h('p', { class: 'small muted', style: { margin: '.35rem 0' } }, p.preset.blurb) : null,
+    p.kind !== 'demo' ? h('div', { style: { margin: '.4rem 0' } }, url) : null,
+    h('div', { class: 'row wrap' },
+      p.kind !== 'demo' ? button('Test', async (event) => {
+        const b = event.currentTarget;
+        b.disabled = true;
+        status.textContent = 'Testing…';
+        try {
+          const r = await post(`/api/providers/${p.id}/test`);
+          status.textContent = r.ok ? `✓ answered in ${r.ms} ms with ${r.models} models` : `✗ ${r.error}`;
+          status.style.color = r.ok ? 'var(--ok)' : 'var(--danger)';
+        } catch (error) { status.textContent = `✗ ${error.message}`; } finally { b.disabled = false; }
+      }, { small: true, iconName: 'spark' }) : null,
+      p.kind !== 'demo' ? button('Find models', async (event) => {
+        const b = event.currentTarget;
+        b.disabled = true;
+        try { const r = await post(`/api/providers/${p.id}/refresh`); toast(`${r.count} models listed.`, { kind: 'ok' }); await refreshModels(); s.refresh(); } catch (error) { toastError(error); } finally { b.disabled = false; }
+      }, { small: true, iconName: 'refresh', kind: 'ghost' }) : null,
+      p.locality_effective === 'cloud' || key.present || key.required ? button(key.present ? 'Change key' : 'Set key', async () => {
+        const value = await promptDialog(`API key for ${p.name}`, { placeholder: 'paste the key', ok: 'Keep it', iconName: 'lock',
+          help: 'Stored only on this machine, in a private file that backups skip. It is sent to this provider and nowhere else.' });
+        if (!value?.trim()) return;
+        try { const r = await put(`/api/providers/${p.id}/key`, { key: value.trim() }); state.settings = r.settings; emit('settings', r.settings); await refreshModels(); toast('Key kept.', { kind: 'ok' }); s.refresh(); } catch (error) { toastError(error); }
+      }, { small: true, kind: key.present ? 'ghost' : 'primary', iconName: 'lock' }) : null,
+      key.present && key.source !== 'env' ? button('Forget key', async () => {
+        if (!(await confirmDialog(`Forget the API key for ${p.name}?`, { ok: 'Forget', danger: true }))) return;
+        try { const r = await del(`/api/providers/${p.id}/key`); state.settings = r.settings; emit('settings', r.settings); s.refresh(); } catch (error) { toastError(error); }
+      }, { small: true, kind: 'ghost' }) : null,
+      p.preset?.signup_url ? h('a', { class: 'btn btn-ghost btn-sm', href: p.preset.signup_url, target: '_blank', rel: 'noopener noreferrer' }, iconEl('external'), key.required ? 'Get a key' : 'Get it') : null,
+      p.custom ? button('Remove', async () => {
+        if (!(await confirmDialog(`Remove ${p.name}?`, { ok: 'Remove', danger: true }))) return;
+        try { state.settings = await del(`/api/providers/${p.id}`); emit('settings', state.settings); await refreshModels(); s.refresh(); } catch (error) { toastError(error); }
+      }, { small: true, kind: 'danger' }) : null,
+      status),
+    models.length ? h('div', { class: 'model-list' }, models.slice(0, 60).map((m) => h('button', {
+      type: 'button', class: ['model-pill', m.ref === S().active_model && 'active'], title: m.available ? `Make ${m.ref} the default vessel` : m.reason,
+      style: { opacity: m.available ? 1 : 0.55 }, onclick: async () => { if (await saveSetting('active_model', m.ref)) { toast(`${m.model} is her default vessel now.`, { kind: 'ok' }); s.refresh(); } },
+    }, m.ref === S().active_model ? iconEl('check') : null, m.model, m.suggested ? h('span', { class: 'faint' }, '?') : null))) : null);
+}
+
+function addProvider(s) {
+  const name = h('input', { class: 'input', placeholder: 'My server' });
+  const url = h('input', { class: 'input code', placeholder: 'http://192.168.1.20:8080/v1' });
+  const key = h('input', { class: 'input code', type: 'password', placeholder: '(optional)', autocomplete: 'off' });
+  let kind = 'openai';
+  let locality = 'auto';
+  modal({
+    title: 'Add a provider', iconName: 'chip',
+    body: h('div', { class: 'stack' },
+      h('p', {}, 'Any OpenAI-compatible server (most are), or an Ollama server elsewhere on your network.'),
+      field('Name', name), field('Address', url, 'The API root, usually ending in /v1 (Ollama: just the host and port).'),
+      h('div', { class: 'grid-2' },
+        field('Speaks', segmented([{ value: 'openai', label: 'OpenAI API' }, { value: 'ollama', label: 'Ollama API' }], kind, (v) => { kind = v; })),
+        field('Where it runs', segmented([{ value: 'auto', label: 'Detect' }, { value: 'local', label: 'Local' }, { value: 'cloud', label: 'Cloud' }], locality, (v) => { locality = v; }))),
+      field('API key', key)),
+    actions: [{ label: 'Cancel', kind: 'ghost' }, { label: 'Add', kind: 'primary', icon: 'plus', onClick: async () => {
+      try {
+        const r = await post('/api/providers', { name: name.value.trim(), base_url: url.value.trim(), kind, locality, key: key.value.trim() || null });
+        state.settings = r.settings;
+        emit('settings', r.settings);
+        try { await post(`/api/providers/${r.id}/refresh`); } catch { /* listed later */ }
+        await refreshModels();
+        toast('Provider added.', { kind: 'ok' });
+        s.refresh();
+      } catch (error) { toastError(error, 'Not added'); return false; }
+      return true;
+    } }],
+  });
+}
+
+// -- manner & voice ----------------------------------------------------------------------------------------------------------
+const MANNER_SAMPLES = [
+  'Understood. Here is what you need.',
+  'Of course. I will be plain with you; here is the matter.',
+  'Ah, a hunter in need. Very well; hear me, and listen closely.',
+  'The stars wheel and the clock tolls, and still you come to me with questions. Good. Let us begin.',
+];
+
+async function manner(body, s) {
+  const persona = S().persona || {};
+  const sample = h('p', { class: 'flavour', style: { margin: '.2rem 0 0', color: 'var(--gold-hi)' } }, `“${MANNER_SAMPLES[persona.intensity ?? 2]}”`);
+  const names = state.intensityNames.length ? state.intensityNames : ['Veiled', 'Measured', 'Huntress', 'Astral'];
+  const intensity = segmented(names.map((n, i) => ({ value: i, label: n })), persona.intensity ?? 2, (value) => {
+    sample.textContent = `“${MANNER_SAMPLES[value]}”`;
+    saveSetting('persona.intensity', value);
+  });
+  const style = h('textarea', { class: 'textarea', rows: 4, maxLength: 1600, placeholder: 'e.g. Use British spelling. Prefer short paragraphs. Call me “Captain” when I am being dramatic.' });
+  style.value = persona.custom_style || '';
+  style.addEventListener('change', () => saveSetting('persona.custom_style', style.value));
+  body.append(
+    section('Who you are to her',
+      fieldRow('Your name', 'She uses it sparingly.', text('user_name', { placeholder: 'Your name' })),
+      fieldRow('How she addresses you', 'Blank: your name, or “hunter”.', text('persona.address_as', { placeholder: 'hunter' }))),
+    section('Her manner',
+      h('p', { class: 'lead' }, 'Her nature (a noble huntress of few words, protective, dryly witty, never cruel) stays; how strongly it colours her speech is yours to choose. Facts, code and safety are never sacrificed for flavour.'),
+      fieldRow('Intensity', null, intensity), sample,
+      fieldRow('Length of answers', null, seg('persona.verbosity', [{ value: 'concise', label: 'Concise' }, { value: 'balanced', label: 'Balanced' }, { value: 'detailed', label: 'Detailed' }])),
+      field('Your own instructions for her style', style, 'Added to her nature; they cannot override her honesty or safety.')),
+  );
+  if (!canSpeak) { body.append(section('Her voice', h('div', { class: 'empty' }, 'This browser cannot speak aloud.'))); return; }
+  const list = await voices();
+  const english = list.filter((v) => /^en/i.test(v.lang));
+  const others = list.filter((v) => !/^en/i.test(v.lang));
+  body.append(section('Her voice',
+    fieldRow('Voice', 'Voices come from your system; British English voices suit her best.', choose('persona.voice_name', [{ value: '', label: 'Chosen for her' },
+      ...(english.length ? [{ label: 'English', options: english.map((v) => ({ value: v.name, label: `${v.name} (${v.lang})` })) }] : []),
+      ...(others.length ? [{ label: 'Other languages', options: others.map((v) => ({ value: v.name, label: `${v.name} (${v.lang})` })) }] : [])])),
+    fieldRow('Pace', null, range('persona.voice_rate', { min: 0.5, max: 2, step: 0.05, format: (v) => `${Number(v).toFixed(2)}×` })),
+    fieldRow('Pitch', null, range('persona.voice_pitch', { min: 0, max: 2, step: 0.05, format: (v) => Number(v).toFixed(2) })),
+    fieldRow('Read every answer aloud', 'Otherwise, press the speaker on any answer.', bool('persona.auto_speak')),
+    h('div', { class: 'row' }, button('Hear her', () => {
+      const p = S().persona || {};
+      speak('A hunter must hunt. But you may rest a moment, here, by the clocktower. Tell me what troubles you.', { voiceName: p.voice_name, rate: p.voice_rate, pitch: p.voice_pitch });
+    }, { iconName: 'speaker' }))));
+}
+
+// -- memory ---------------------------------------------------------------------------------------------------------------------
+function memory(body) {
+  const pct = (v) => `${Math.round(Number(v) * 100)}%`;
+  body.append(
+    section('Her memory',
+      h('p', { class: 'lead' }, 'She keeps a small journal of durable facts about you, inscribed when you ask and by reflecting on your conversations. You can read, amend and erase every line (the Journal).'),
+      fieldRow('Remember at all', 'Off: she forgets everything between conversations (memories are kept, unused).', bool('memory.enabled')),
+      fieldRow('Autonomy', 'Auto: she inscribes what she learns. Ask: learned memories wait for your blessing. Off: only what you tell her.',
+        seg('memory.autonomy', [{ value: 'auto', label: 'Auto' }, { value: 'ask', label: 'Ask' }, { value: 'off', label: 'Off' }])),
+      fieldRow('Reflect on conversations', 'Every few exchanges she reflects: adds, strengthens, revises and retires memories.', bool('memory.reflect')),
+      fieldRow('Reflect every', 'messages', number('memory.reflect_every', { min: 2, max: 100 })),
+      fieldRow('Episodes', 'A one-line episode per conversation, so she can recall what you spoke of before.', bool('memory.use_episodes')),
+      fieldRow('Journal file', 'Keep MARIA_MEMORY.md in step with her memory, and read back your edits to it.', bool('memory.journal_sync'))),
+    section('Keeping it small',
+      fieldRow('Active memories at most', 'Beyond this, the weakest (least important, least used, oldest) are archived.', number('memory.max_active', { min: 10, max: 5000 })),
+      fieldRow('Archived memories at most', 'Beyond this, the oldest archived are erased.', number('memory.max_archived', { min: 0, max: 50000 })),
+      fieldRow('Share of the context window', 'How much of each prompt her memories may take.', range('memory.context_share', { min: 0.02, max: 0.4, step: 0.01, format: pct })),
+      fieldRow('Keep transcripts for', '0 keeps them forever; older messages are pruned (memories remain).', number('memory.transcript_retention_days', { min: 0, max: 36500, suffix: 'days' }))));
+}
+
+// -- privacy ---------------------------------------------------------------------------------------------------------------------
+async function privacy(body, s) {
+  const consents = (await get('/api/privacy/consents')).consents || [];
+  body.append(
+    section('The veil',
+      h('p', { class: 'lead' }, 'Every conversation wears a veil. Unveiled: cloud vessels may read it. Ask: each cloud provider needs your consent first (once per conversation, or always). Veiled: only vessels on this machine or your own network.'),
+      fieldRow('New conversations begin', null, seg('privacy.default_veil', [{ value: 'open', label: 'Unveiled' }, { value: 'ask', label: 'Ask' }, { value: 'veiled', label: 'Veiled' }]))),
+    section('What cloud vessels may see',
+      fieldRow('Relevant memories', 'Otherwise memories are only given to local vessels.', bool('privacy.share_memories_with_cloud')),
+      fieldRow('Note excerpts', 'Otherwise your notes are only read by local vessels.', bool('privacy.share_notes_with_cloud')),
+      fieldRow('Redact secrets', 'Keys, tokens and passwords she recognises are replaced with [redacted] before anything leaves this machine.', bool('privacy.redact_secrets_to_cloud')),
+      fieldRow('Fetch private addresses', 'Allow her web tool to open addresses on your own network (off protects your router and services).', bool('privacy.allow_private_network_fetch'))),
+    section('Consents given',
+      consents.length ? h('div', { class: 'stack' }, consents.map((c) => h('div', { class: 'card' }, h('div', { class: 'card-head' },
+        iconEl('unlock'), h('b', {}, c.provider_id), h('span', { class: 'small muted' }, c.conversation_id === '*' ? 'always, every conversation' : `one conversation (${c.conversation_id})`),
+        h('span', { class: 'faint small' }, relTime(c.created)),
+        h('div', { class: 'card-actions' }, button('Revoke', async () => { try { await del('/api/privacy/consents', { provider_id: c.provider_id }); s.refresh(); } catch (error) { toastError(error); } }, { small: true, kind: 'ghost' }))))))
+        : h('div', { class: 'empty' }, 'No cloud provider has your consent.'),
+      consents.length ? button('Revoke every consent', async () => { try { await del('/api/privacy/consents'); toast('All consents revoked.', { kind: 'ok' }); s.refresh(); } catch (error) { toastError(error); } }, { kind: 'danger' }) : null));
+}
+
+// -- context ---------------------------------------------------------------------------------------------------------------------
+function context(body) {
+  body.append(section('The context window',
+    h('p', { class: 'lead' }, 'Each message she sends a vessel holds her nature, relevant memories, tools and as much of the conversation as fits. When it fills, she condenses older pages into a running summary rather than forgetting them. The ring at the top shows how full it is.'),
+    fieldRow('Window when unknown', 'Used when a model does not report its own.', number('context.default_window', { min: 1024, max: 2000000, step: 1024, suffix: 'tokens' })),
+    fieldRow('Largest window to use', 'Caps very large windows to keep answers quick.', number('context.max_window', { min: 2048, max: 2000000, step: 1024, suffix: 'tokens' })),
+    fieldRow('Room kept for the answer', null, number('context.reserve_output', { min: 256, max: 65536, step: 256, suffix: 'tokens' })),
+    fieldRow('Always keep the latest', 'messages verbatim, never condensed', number('context.keep_recent', { min: 2, max: 100 })),
+    fieldRow('Condense automatically', null, bool('context.auto_compact')),
+    fieldRow('Condense when the window is', null, range('context.compact_at', { min: 0.5, max: 0.98, step: 0.01, format: (v) => `${Math.round(v * 100)}% full` })),
+    fieldRow('Ollama window (num_ctx)', 'Ollama defaults to a small window; Maria asks for this much.', number('context.ollama_num_ctx', { min: 2048, max: 1048576, step: 1024, suffix: 'tokens' }))));
+}
+
+// -- tools -----------------------------------------------------------------------------------------------------------------------
+function tools(body) {
+  body.append(
+    section('Her instruments',
+      fieldRow('Notes', 'Search, read and (with your approval) write your notes.', bool('tools.notes')),
+      fieldRow('Memory', 'Recall and inscribe memories during a conversation.', bool('tools.memory')),
+      fieldRow('Web search', null, bool('tools.web_search')),
+      fieldRow('Search engine', 'DuckDuckGo needs nothing; SearXNG is your own instance.', seg('tools.search_engine', [{ value: 'duckduckgo', label: 'DuckDuckGo' }, { value: 'searxng', label: 'SearXNG' }])),
+      fieldRow('SearXNG address', null, text('tools.searxng_url', { placeholder: 'http://localhost:8888', code: true })),
+      fieldRow('Read web pages', null, bool('tools.fetch')),
+      fieldRow('Calculator and clock', null, bool('tools.calculator'))),
+    section('How she uses them',
+      fieldRow('Tool calling', 'Auto: native tool calls where the model supports them, else a JSON protocol any model can follow (she switches by herself).',
+        seg('tools.tool_mode', [{ value: 'auto', label: 'Auto' }, { value: 'native', label: 'Native' }, { value: 'json', label: 'JSON' }])),
+      fieldRow('Steps per answer at most', 'A guard against loops.', number('tools.max_iterations', { min: 1, max: 50 })),
+      fieldRow('Covenant tools', 'Tools from MCP servers: ask first, or allow. Set single tools in Covenants.', seg('tools.mcp_default', [{ value: 'ask', label: 'Ask me' }, { value: 'allow', label: 'Allow' }])),
+      h('div', { class: 'row' }, button('Open the covenants', () => emit('open-panel', { name: 'covenants' }), { iconName: 'covenant', kind: 'ghost' }))));
+}
+
+// -- appearance --------------------------------------------------------------------------------------------------------------------
+function appearance(body, s) {
+  const ui = S().ui || {};
+  body.append(section('Her world',
+    h('div', { class: 'theme-cards' }, THEMES.map((t) => h('button', {
+      type: 'button', class: ['theme-card', ui.theme === t.id && 'on'], 'aria-pressed': String(ui.theme === t.id),
+      onclick: async () => { await saveSetting('ui.theme', t.id); s.refresh(); },
+    }, h('span', { class: 'swatch', style: { background: `linear-gradient(to bottom, ${t.swatch[0]}, ${t.swatch[1]})` } },
+      h('i', { style: { right: '18%', top: '18%', width: '26px', height: '26px', background: t.swatch[3], boxShadow: `0 0 18px ${t.swatch[3]}` } }),
+      h('i', { style: { left: '12%', bottom: '14%', width: '10px', height: '10px', borderRadius: '2px', transform: 'rotate(45deg)', background: t.swatch[2] } })),
+    h('span', { class: 'label' }, t.name, h('small', {}, t.blurb))))),
+    fieldRow('The true moon', 'The moon in her sky follows the real lunar phase (and on a full moon, past midnight, it runs red).', bool('ui.lunar_theme'))),
+  section('Motion and sound',
+    fieldRow('Drifting particles', 'Motes, ash, rain, petals or snow, by theme.', bool('ui.particles')),
+    fieldRow('Reduce motion', 'Stills animations (your system setting is honoured as well).', bool('ui.reduce_motion')),
+    fieldRow('Sounds', 'A bell when she answers, a quill when you send.', h('span', { class: 'row' }, bool('ui.sounds'),
+      iconButton('play', 'Hear the bell', () => { const was = sound.enabled; sound.enabled = true; sound.chime(); sound.enabled = was; }))),
+    fieldRow('Night ambience', 'A quiet wind and a low organ drone.', bool('ui.ambience'))),
+  section('Reading',
+    fieldRow('Plain, highly readable font', 'For long sessions or easier reading.', bool('ui.readable_font')),
+    fieldRow('Text size', null, range('ui.font_scale', { min: 0.75, max: 1.6, step: 0.05, format: (v) => `${Math.round(v * 100)}%` })),
+    fieldRow('Density', null, seg('ui.density', [{ value: 'cozy', label: 'Cozy' }, { value: 'compact', label: 'Compact' }])),
+    fieldRow('Show her thoughts', 'Reasoning models think before answering; show it (folded) above the answer.', bool('ui.show_reasoning')),
+    fieldRow('Suggest follow-ups', 'Short suggestions after an answer.', bool('ui.suggestions'))),
+  section('Habits',
+    fieldRow('Enter sends', 'Otherwise Ctrl Enter sends, and Enter starts a new line.', bool('ui.enter_to_send')),
+    fieldRow('Notifications', 'When she finishes or asks for your word while you are elsewhere.', h('span', { class: 'row' }, bool('ui.notifications'),
+      'Notification' in window && Notification.permission !== 'granted' ? button('Allow in browser', () => Notification.requestPermission().then((p) => toast(p === 'granted' ? 'Notifications allowed.' : 'The browser refused.')), { small: true, kind: 'ghost' }) : null))));
+}
+
+// -- system -------------------------------------------------------------------------------------------------------------------------
+async function system(body, s) {
+  const status = await get('/api/status');
+  const checks = h('div', { class: 'check-list' }, h('div', { class: 'row' }, h('span', { class: 'spinner' }), 'She examines herself…'));
+  body.append(
+    section('A physician’s examination', checks),
+    section('Safekeeping',
+      h('p', { class: 'lead' }, 'A backup holds settings, covenants, the whole archive and her journal, in one zip. API keys are never included. Restore with “maria restore <file>”.'),
+      h('div', { class: 'row wrap' },
+        button('Download a backup', () => download('/api/backup', 'maria-backup.zip').catch(toastError), { kind: 'primary', iconName: 'download' }),
+        button('Export her memories', () => download('/api/memory/export', 'maria-memories.json').catch(toastError), { kind: 'ghost', iconName: 'download' }))),
+    section('Where she keeps things',
+      ...Object.entries(status.paths || {}).map(([k, v]) => fieldRow(k, null, h('span', { class: 'row' }, h('span', { class: 'mono', style: { wordBreak: 'break-all' } }, v),
+        iconButton('copy', 'Copy', async () => toast((await copyText(v)) ? 'Copied.' : 'Copy refused.', { timeout: 1200 }))))),
+      fieldRow('Database', null, h('span', { class: 'mono' }, `${fmtBytes(status.store?.bytes)} · ${status.store?.messages ?? 0} messages`)),
+      fieldRow('Version', null, h('span', { class: 'mono' }, `Maria ${status.version} · up ${Math.round((status.uptime || 0) / 60)} min · pid ${status.pid}`))),
+    section('Guidance',
+      h('div', { class: 'row wrap' },
+        button('Keyboard shortcuts', () => emit('shortcuts'), { iconName: 'keyboard', kind: 'ghost' }),
+        button('The first-night guide again', () => emit('onboarding'), { iconName: 'sigil', kind: 'ghost' }),
+        button('Incantations', () => emit('prompts-manage'), { iconName: 'scroll', kind: 'ghost' }))),
+    section('About',
+      h('div', { class: 'prose small', html: renderMarkdown([
+        `**Maria ${status.version}**: a private companion that runs on your machine, remembers you in a journal you can read, and answers through the model you choose.`,
+        '',
+        'Fonts: Cinzel, Cormorant Garamond and IM Fell English, under the SIL Open Font License. All artwork here is original and drawn in code.',
+        '',
+        '*Maria is an unofficial fan tribute inspired by the gothic atmosphere of Bloodborne. It is not affiliated with or endorsed by FromSoftware or Sony Interactive Entertainment, and uses none of their assets.*',
+      ].join('\n')) })));
+  try {
+    const result = await get('/api/doctor');
+    checks.replaceChildren(...result.checks.map((c) => h('div', { class: 'check' },
+      h('span', { class: `dot ${c.ok === true ? 'ok' : c.ok === false ? 'err' : 'warn'}` }),
+      h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'small muted' }, c.detail), c.fix && c.ok !== true ? h('div', { class: 'fix' }, `→ ${c.fix}`) : null))));
+  } catch (error) { checks.replaceChildren(h('div', { class: 'notice error' }, iconEl('warn'), error.message)); }
+}
+
+on('open-workshop', ({ tab } = {}) => openWorkshop(tab));

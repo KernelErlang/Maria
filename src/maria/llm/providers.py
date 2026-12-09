@@ -33,7 +33,7 @@ LOCAL_PRESETS: tuple[ProviderPreset, ...] = (
                    blurb="Run open models locally. Maria sets the context window for you.",
                    signup_url="https://ollama.com/download", suggested=("llama3.2", "qwen3", "gemma3", "mistral")),
     ProviderPreset("lmstudio", "LM Studio", "openai", "http://localhost:1234/v1", "local", discovery="lmstudio",
-                   blurb="Desktop app with a local OpenAI-compatible server (Kira's default).",
+                   blurb="Desktop app with a local OpenAI-compatible server.",
                    signup_url="https://lmstudio.ai"),
     ProviderPreset("llamacpp", "llama.cpp server", "openai", "http://localhost:8080/v1", "local", discovery="llamacpp",
                    blurb="llama-server from llama.cpp, the lean and fast option."),
@@ -45,7 +45,7 @@ LOCAL_PRESETS: tuple[ProviderPreset, ...] = (
     ProviderPreset("textgen", "text-generation-webui", "openai", "http://localhost:5000/v1", "local"),
     ProviderPreset("gpt4all", "GPT4All", "openai", "http://localhost:4891/v1", "local"),
     ProviderPreset("litellm", "LiteLLM gateway", "openai", "http://localhost:4000/v1", "cloud", key_env="LITELLM_API_KEY",
-                   blurb="A local gateway (Kira's model.yaml works here). It forwards to cloud providers, "
+                   blurb="A local gateway (your existing LiteLLM config works here). It forwards to cloud providers, "
                          "so Maria treats it as cloud for privacy."),
 )
 

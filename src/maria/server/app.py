@@ -104,6 +104,10 @@ class Guard:
                          (b"permissions-policy", b"camera=(), geolocation=(), microphone=(self)")]
                 if path.startswith("/api/"):
                     extra.append((b"cache-control", b"no-store"))
+                elif path.startswith("/static/") and path != "/static/offline.html":
+                    # ES modules import one another without version stamps: always revalidate (cheap 304s)
+                    # so an upgraded Maria never runs half old, half new scripts.
+                    extra.append((b"cache-control", b"no-cache"))
                 message = {**message, "headers": list(message.get("headers", [])) + extra}
             await send(message)
 
