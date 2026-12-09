@@ -795,7 +795,8 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
         index = maria.note_index()
         if index is None:
             fail(400, maria.vault_error or "No notes folder is connected.")
-        return await index.rebuild()
+        result = await index.rebuild()
+        return {**result, "notice": maria.index_notice} if maria.index_notice else result
 
     @api.delete("/api/notes/index")
     async def clear_index():

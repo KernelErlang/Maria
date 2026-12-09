@@ -9,6 +9,7 @@ a superset of Kira's: ``remember that …``, ``/memory list|edit|forget``,
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 import time
 from typing import Callable
 
@@ -127,9 +128,37 @@ def stats_path(bank: MemoryBank) -> str:
     return str(bank.journal_path) if bank.journal_path else "(journal disabled)"
 
 
+_KIND_OPENINGS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("identity", ("my name is", "i am called", "i'm called", "call me ", "my pronouns", "i live in", "i'm from",
+                  "i am from", "i was born", "i work as", "i am a ", "i'm a ")),
+    ("goal", ("i want to", "i'd like to", "i would like to", "i hope to", "i plan to", "i'm planning", "i am planning",
+              "my goal", "i aim to", "i intend to", "i'm trying to", "i am trying to", "i dream of")),
+    ("project", ("i am writing", "i'm writing", "i am building", "i'm building", "i am working on", "i'm working on",
+                 "i am making", "i'm making", "i am developing", "i'm developing", "my project", "we are building")),
+    ("skill", ("i can ", "i know how", "i am good at", "i'm good at", "i speak ", "i code in", "i program in",
+               "i am fluent", "i'm fluent", "i am learning", "i'm learning")),
+    ("preference", ("i prefer", "i like", "i love", "i hate", "i dislike", "i enjoy", "i'd rather", "i would rather",
+                    "always ", "never ", "please always", "please never", "don't ", "do not ")),
+)
+_PEOPLE = re.compile(r"\bmy (sister|brother|mother|mum|mom|father|dad|wife|husband|partner|son|daughter|friend|boss|"
+                     r"manager|colleague|cousin|aunt|uncle|grandmother|grandfather|grandma|grandpa|girlfriend|"
+                     r"boyfriend|fianc[eé]e?|niece|nephew|child|children|kids?|teacher|mentor|neighbou?r)\b")
+
+
+def guess_kind(text: str) -> str:
+    """A memory's kind from its wording (``/remember`` and ``remember that …``); the journal can always amend it."""
+    low = text.strip().lower()
+    if _PEOPLE.search(low) and not low.startswith(("i prefer", "i like", "i love", "i hate")):
+        return "person"
+    for kind, openings in _KIND_OPENINGS:
+        if low.startswith(openings):
+            return kind
+    return "fact"
+
+
 def _remember(bank: MemoryBank, body: str) -> CommandResult:
     body = body.strip().rstrip(".") + "."
-    kind = "preference" if body.lower().startswith(("i prefer", "i like", "i love", "i hate", "i dislike")) else "fact"
+    kind = guess_kind(body)
     memory, created = bank.remember(body, kind=kind, importance=0.8, source="user")
     verb = "Inscribed" if created else "I already knew; reinforced"
     return CommandResult(f"{verb} in my journal: “{memory['text']}” (`{memory['id']}`)",

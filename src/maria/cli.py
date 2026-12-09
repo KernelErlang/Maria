@@ -84,7 +84,9 @@ def main(ctx: typer.Context,
         raise typer.BadParameter("--tool-mode must be auto, native or json")
     _state.update(home=home, config=config, tool_mode=tool_mode)
     if ctx.invoked_subcommand is None:
-        ctx.invoke(serve)
+        # A bare `maria` opens her window. Pass every option: invoked this way, Typer would hand serve its
+        # unparsed option objects (which once crashed and, worse, rotated the token on every start).
+        ctx.invoke(serve, port=None, no_browser=False, desktop=False, lan=False, new_token=False)
 
 
 @app.command()
@@ -538,6 +540,8 @@ def index_rebuild():
     if index is None:
         err.print(maria.vault_error or "No notes folder is set (maria setup, or Workshop → Archive).")
         raise typer.Exit(1)
+    if maria.index_notice:
+        err.print(maria.index_notice)
     started = time.perf_counter()
     stats = asyncio.run(index.rebuild())
     console.print(f"Indexed: {json.dumps(stats)} in {time.perf_counter() - started:.1f}s")

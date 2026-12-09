@@ -71,6 +71,9 @@ async def diagnose(maria: "Maria", *, probe_network: bool = True) -> list[dict]:
                 add("Notes folder", True, f"{vault.root} ({len(notes)} notes)")
             except Exception as exc:
                 add("Notes folder", False, str(exc), "Choose a smaller or readable folder.")
+            maria.note_index()
+            if maria.index_notice:
+                add("Passage search", None, maria.index_notice)
     else:
         add("Notes folder", None, "not connected (optional)", "Workshop → Archive lets Maria read a Markdown folder.")
 

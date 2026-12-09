@@ -74,6 +74,10 @@ class MariaMCPServer:
             await run.task
             result = run.result or {}
             return result.get("text") or result.get("error") or "Maria could not answer.", result.get("status") != "ok"
+        if name == "remember" and (not maria.settings.memory.enabled or maria.settings.memory.autonomy == "off"):
+            # Autonomy "off" means only her owner inscribes memories, so another agent may not either.
+            return ("Maria's memory is closed to other agents: memory autonomy is off (or memory is disabled) "
+                    "in her Workshop."), True
         spec = BUILTIN_BY_NAME.get({"recall": "recall", "remember": "remember", "search_notes": "search_notes",
                                     "read_note": "read_note"}.get(name, ""))
         if spec is None:

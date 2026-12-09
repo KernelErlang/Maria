@@ -198,3 +198,15 @@ def test_budget_archives_weakest_and_stats(bank):
     assert counts["active"] == 10 and counts["archived"] == 4
     stats = bank.store.stats()
     assert stats["bytes"] > 0 and stats["memories"]["active"] == 10
+
+
+def test_remember_guesses_the_kind():
+    from maria.memory.commands import guess_kind
+    assert guess_kind("I want to learn the cello this year.") == "goal"
+    assert guess_kind("My sister Clara lives in Edinburgh.") == "person"
+    assert guess_kind("I am writing a novel about a lighthouse keeper.") == "project"
+    assert guess_kind("I prefer concise answers.") == "preference"
+    assert guess_kind("Always answer in British English.") == "preference"
+    assert guess_kind("My name is Ada.") == "identity"
+    assert guess_kind("I speak Portuguese.") == "skill"
+    assert guess_kind("The server runs on port 8080.") == "fact"

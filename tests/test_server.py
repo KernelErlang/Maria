@@ -172,3 +172,36 @@ def test_notes_api(client, tmp_path):
 def test_approvals_endpoint(client):
     assert client.post("/api/approvals/nope", json={"decision": "allow"}, headers=auth()).status_code == 404
     assert client.get("/api/approvals", headers=auth()).json() == {"approvals": []}
+
+
+def test_bare_maria_serves_without_rotating_the_token(monkeypatch, tmp_path):
+    from typer.testing import CliRunner
+
+    from maria import cli
+    import maria.server.launch as launch
+
+    seen = {}
+
+    def fake_serve(paths, **options):
+        seen.update(options)
+        return 0
+
+    def no_rotation(*args, **kwargs):
+        raise AssertionError("a bare `maria` must not forge a new token")
+
+    monkeypatch.setattr(launch, "serve", fake_serve)
+    monkeypatch.setattr(launch, "load_token", no_rotation)
+    result = CliRunner().invoke(cli.app, ["--home", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert seen["port"] == 7777 and seen["desktop"] is False and seen["lan"] is False
+
+
+def test_index_rebuild_explains_why_a_cloud_embedder_was_not_used(client, tmp_path):
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    (notes / "garden.md").write_text("The moonflowers bloom only at night.\n", encoding="utf-8")
+    client.maria.update_settings({"vault": {"root": str(notes), "retrieval": "hybrid",
+                                            "embedding_model": "openrouter/some-embedder"}})
+    result = client.post("/api/notes/index/rebuild", headers=auth({"X-Maria": "1"})).json()
+    assert result["mode"] == "lexical" and result["embedded"] == 0
+    assert "cloud model" in result["notice"]

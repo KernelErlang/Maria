@@ -200,6 +200,7 @@ class Maria:
         self._vault: Vault | None = None
         self._vault_key: tuple | None = None
         self.vault_error = ""
+        self.index_notice = ""
         self._index: NoteIndex | None = None
         self._index_key: tuple | None = None
         self._background: set[asyncio.Task] = set()
@@ -394,6 +395,14 @@ class Maria:
             return None
         settings = self.settings.vault
         embedding = settings.embedding_model if settings.retrieval == "hybrid" else None
+        self.index_notice = ""
+        if embedding and self.router.locality(embedding) != "local" and not self.settings.privacy.share_notes_with_cloud:
+            # Indexing sends every passage to the embedding model: notes never travel to the cloud that way
+            # unless the user has allowed cloud vessels to see notes (as Kira kept embeddings on loopback).
+            self.index_notice = (f"{embedding} is a cloud model and your notes stay on this machine, so passage search "
+                                 "uses keywords only. Choose a local embedding model (e.g. ollama/nomic-embed-text), or "
+                                 "allow cloud vessels to see notes in Workshop → Privacy.")
+            embedding = None
         key = (str(vault.root), embedding)
         if key != self._index_key or self._index is None:
             embed = self.embedder(embedding) if embedding else None

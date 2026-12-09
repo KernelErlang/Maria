@@ -159,3 +159,29 @@ def test_http_session_json_and_sse():
     run(scenario())
     assert calls[0] == ("initialize", None)
     assert all(sid == "abc" for method, sid in calls[1:])
+
+
+def test_maria_as_mcp_server_respects_memory_autonomy(tmp_path):
+    from maria.core import Maria
+    from maria.mcp.server import MariaMCPServer
+    from maria.paths import Paths
+
+    async def scenario():
+        maria = Maria(Paths.resolve(home=tmp_path / "home"))
+        server = MariaMCPServer(maria)
+        try:
+            maria.update_settings({"memory": {"autonomy": "auto"}})
+            text, failed = await server.call("remember", {"text": "They keep a garden of moonflowers."})
+            assert not failed and maria.bank.store.list_memories(status="active")
+            maria.update_settings({"memory": {"autonomy": "ask"}})
+            text, failed = await server.call("remember", {"text": "They ring the tower bell at dusk."})
+            assert not failed and maria.bank.store.list_memories(status="pending")   # awaits the owner's blessing
+            maria.update_settings({"memory": {"autonomy": "off"}})
+            before = len(maria.bank.store.list_memories(status=None))
+            text, failed = await server.call("remember", {"text": "They fear the deep sea."})
+            assert failed and "closed" in text
+            assert len(maria.bank.store.list_memories(status=None)) == before
+        finally:
+            await maria.close()
+
+    run(scenario())

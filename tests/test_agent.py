@@ -224,6 +224,20 @@ def test_veil_and_consent(make_app):
     asyncio.run(scenario())
 
 
+def test_note_embeddings_stay_local_unless_notes_may_go_to_the_cloud(make_app, tmp_path):
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    (notes / "garden.md").write_text("The moonflowers bloom only at night.\n", encoding="utf-8")
+    app = make_app(vault={"root": str(notes), "retrieval": "hybrid", "embedding_model": "cloudy/embedder"})
+    index = app.note_index()
+    assert index is not None and index.embed is None          # keyword search only: no passage leaves
+    assert "cloud model" in app.index_notice
+    app.update_settings({"vault": {"embedding_model": "local/embedder"}})
+    assert app.note_index().embed is not None and app.index_notice == ""
+    app.update_settings({"vault": {"embedding_model": "cloudy/embedder"}, "privacy": {"share_notes_with_cloud": True}})
+    assert app.note_index().embed is not None and app.index_notice == ""
+
+
 def test_secrets_are_redacted_for_cloud(make_app):
     cloud = Scripted([text("Noted.")])
     app = make_app({"cloudy": cloud}, active_model="cloudy/big", privacy={"default_veil": "open"})
@@ -266,7 +280,7 @@ def test_memories_reach_the_prompt(make_app):
     async def scenario():
         app.bank.remember("They are building a gothic AI companion called Maria.", kind="project", importance=0.9)
         conversation = app.new_conversation()
-        run = await turn(app, conversation["id"], "How is my companion project going?")
+        await turn(app, conversation["id"], "How is my companion project going?")
         system = client.calls[0]["messages"][0]["content"]
         assert "gothic AI companion" in system
         assert app.store.active_path(conversation["id"])[-1]["meta"]["memories"]

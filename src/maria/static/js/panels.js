@@ -340,7 +340,7 @@ async function notesSearchTab(body, s) {
 async function connectTab(body, s, tree) {
   const v = state.settings?.vault || {};
   const root = h('input', { class: 'input code', placeholder: '/home/you/Notes or C:\\Users\\you\\Notes', value: v.root || '' });
-  const backup = h('input', { class: 'input code', placeholder: '(default: a .maria-backups folder beside your notes)', value: v.backup_dir || '' });
+  const backup = h('input', { class: 'input code', placeholder: '(default: the backups folder in her data, outside your notes)', value: v.backup_dir || '' });
   const saveVault = async (patchValue, message) => {
     try { await patch('/api/settings', { vault: patchValue }); emit('settings-changed'); if (message) toast(message, { kind: 'ok' }); s.refresh(); } catch (error) { toastError(error); }
   };
@@ -351,7 +351,7 @@ async function connectTab(body, s, tree) {
     section('Your notes folder',
       field('Folder', root, 'She reads notes inside this folder only, never outside it, and skips hidden and sensitive files (keys, .env, …).'),
       field('Backups of changed notes', backup),
-      fieldRow('Access', 'Folder: any text notes. Vault: Obsidian-style vault (ignores .obsidian and friends).',
+      fieldRow('Kind of folder', 'A plain folder of notes or an Obsidian vault. The same guards apply to both: only .md, .markdown and .txt notes, and hidden folders such as .obsidian are never read.',
         segmented([{ value: 'folder', label: 'Folder' }, { value: 'vault', label: 'Vault' }], v.access_mode || 'folder', (value) => saveVault({ access_mode: value }))),
       h('div', { class: 'row' }, button('Connect', () => saveVault({ root: root.value.trim() || null, backup_dir: backup.value.trim() || null }, 'The archive is bound.'), { kind: 'primary', iconName: 'link' }),
         v.root ? button('Disconnect', () => saveVault({ root: null }, 'The archive is unbound.'), { kind: 'ghost' }) : null)),
@@ -365,7 +365,7 @@ async function connectTab(body, s, tree) {
       tree.connected && v.retrieval === 'hybrid' ? h('div', { class: 'row' },
         button('Rebuild the index', async () => {
           const t = toast('Indexing your notes…', { timeout: 0, iconName: 'book' });
-          try { const r = await post('/api/notes/index/rebuild'); t.close(); toast(`Indexed ${r.notes} notes into ${r.passages} passages${r.embedded ? ` (${r.embedded} embedded)` : ''}.`, { kind: 'ok' }); } catch (error) { t.close(); toastError(error); }
+          try { const r = await post('/api/notes/index/rebuild'); t.close(); toast(`Indexed ${r.notes} notes into ${r.passages} passages${r.embedded ? ` (${r.embedded} embedded)` : ''}.`, { kind: 'ok' }); if (r.notice) toast(r.notice, { kind: 'warn', timeout: 12000 }); } catch (error) { t.close(); toastError(error); }
         }, { iconName: 'refresh' }),
         button('Clear the index', async () => { try { await del('/api/notes/index'); toast('Index cleared.', { kind: 'ok' }); } catch (error) { toastError(error); } }, { kind: 'ghost' })) : null));
 }
