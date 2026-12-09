@@ -44,13 +44,12 @@ The suite has 123 tests and needs no network or model. Last full run: all passed
 
 ## Blocked
 
-- **Pushing to GitHub.** Pushes to `KernelErlang/Maria` are refused with HTTP 403 ("Claude doesn't have GitHub access
-  to KernelErlang/Maria"). The owner must install the Claude GitHub App on the repository, or reconnect GitHub.
-  The commits exist locally, and a git bundle of the branch was handed to the owner.
+Nothing. (Pushing was refused until the Claude GitHub App was granted the repository; the branch
+`claude/maria-ai-agent-bloodborne-4mdbi0` is now on GitHub.)
 
 ## Next steps
 
-1. Push the branch once access is granted; merge to `main` if the owner wishes, so the one-liners work.
+1. Merge the branch to `main` if the owner wishes: the one-line installers fetch from `main`.
 2. Run `install.ps1` on Windows 10 and 11: a fresh install, an update, uninstall, the shortcut and her own window.
 3. Run `install.sh` on macOS: `Maria.app`, its icon, her own window, uninstall.
 4. Confirm the Windows access lists on a real machine: `maria doctor`, then `maria doctor --repair` on a widened folder.
