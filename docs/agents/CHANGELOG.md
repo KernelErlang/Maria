@@ -8,6 +8,25 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-09: checks on real machines, and How to use Maria (`26e3277` to the guide commit)
+
+- `.github/workflows/checks.yml`: the tests on Linux, Windows and macOS, and the one-line installers end to end on
+  all three. *Why:* the owner asked to be sure the Windows one-liner works once merged, and PowerShell could not run
+  in the agent's container.
+- Found by its first Windows run: Windows PowerShell 5.1 strips double quotes from arguments passed to a program,
+  so the Python snippet that finds `maria.ico` broke; the shortcuts had no icon and the installer ended with a failure
+  code. Fixed with single quotes, a test that forbids double quotes in `python -c` code, and a CI check of the icon.
+- Found by its first macOS run: a granted folder was refused if any folder above it had a sensitive name, which
+  refused all of `/private` on macOS (and any `Private/Notes`). Now only hidden folders above it are refused (D15).
+- `install.ps1` runs in its own scope (nothing left in the user's session) and creates a missing Start menu or Desktop
+  folder; the CLI replaces characters an old Windows code page cannot write instead of crashing; the symlink test is
+  skipped where Windows refuses symlinks; a Windows-only test drives the real security calls.
+- `guide.js`: *How to use Maria*, nine pages (start, models, talking, notes and folders, ways to answer, memory,
+  privacy, more, problems) of plain, numbered steps with buttons to the right place. Opened by the ? button, F1,
+  `/guide`, the command palette, *New here?* on the welcome screen (for the first few conversations), Workshop →
+  System, and a toast after the first-night guide. *Why:* the owner asked for a guide anyone could follow without
+  having to think.
+
 ## 2026-12-09: folder grants, read only or read and write (the commit after `13fceca`)
 
 - `vault/vault.py`: each folder carries an access level, `read` or `write`. `propose_create`, `propose_edit` and

@@ -165,7 +165,9 @@ maria                              # the same as: maria serve
 running, it simply opens her window. A short
 first-night guide asks your name, a model, a default veil, her manner, an optional notes folder (read only, or read
 and write) and a theme. Each
-choice is saved as you make it, and each can be changed later. When she was opened from a shortcut, stop her with
+choice is saved as you make it, and each can be changed later. **Stuck at any point? Press F1, or the ? at the top
+right: *How to use Maria* explains every task in small, plain steps, with a button that takes you there.** When she
+was opened from a shortcut, stop her with
 *Let her rest* (command palette, `/rest`, or *Workshop → System*) or `maria stop`.
 
 The `all` extra adds `pywebview` (a native window: `maria serve --desktop`) and `pypdf` (reading PDF attachments).
@@ -502,6 +504,9 @@ You also choose what cloud vessels may see: memories (on by default), notes (off
 
 ### Quality of life
 
+- **How to use Maria** (F1, the ? at the top right, `/guide`, or *New here?* on the welcome screen): an in-app guide
+  of nine short pages and about 150 plain, numbered steps, from opening her to granting a folder, each with a button
+  that takes you to the right place.
 - **Command palette** (Ctrl K) and **slash commands** with autocomplete. See the lists below.
 - **Type anywhere** to start writing; the composer catches the keystroke.
 - **Incantations**: saved prompts. Write `{{input}}` in one, and whatever is in the composer fills that place.
@@ -553,7 +558,7 @@ modified.
 - Backups, a doctor, and one-line installers.
 
 Kira's Windows safeguard is reproduced too. Maria creates her folders with a private access list and checks it at
-every start; this has been unit-tested, but not yet run on a Windows machine. Maria also handles the retrieval faults
+every start; this runs on a real Windows machine in every check of a pull request. Maria also handles the retrieval faults
 that Kira's own benchmark recorded (altered quotations, broken replies, unapproved drafts presented as settled,
 answers invented for questions the notes cannot answer). The line-by-line map, and a table of those faults, are in
 [docs/KIRA_PARITY.md](docs/KIRA_PARITY.md).
@@ -686,8 +691,12 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                     # 123 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
+pytest -q                     # 126 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
 ```
+
+Every pull request runs [`.github/workflows/checks.yml`](.github/workflows/checks.yml) on GitHub's Linux, Windows and
+macOS machines: the tests and linters on all three, and the one-line installers exactly as a user runs them (install,
+start, answer, stop, uninstall), fetched from the commit under test.
 
 The frontend is plain ES modules with no build step: edit [`src/maria/static/`](src/maria/static) and reload.
 To try the interface without any real model, run the scripted staging server:

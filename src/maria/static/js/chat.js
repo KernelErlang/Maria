@@ -110,7 +110,9 @@ function hero() {
     { icon: 'globe', title: 'Search the night', text: 'Answer with a fresh web search.', run: () => emit('composer:mode', 'web') },
     { icon: 'book', title: 'Consult your archive', text: 'Answers from your notes, quoted.', run: () => (state.status?.vault?.ok ? emit('composer:mode', 'notes') : emit('open-panel', { name: 'archive' })) },
     { icon: 'clip', title: 'Hand her a document', text: 'PDF, Word, code, images and more.', run: () => emit('composer:attach') },
-    { icon: 'ritual', title: 'Appoint a ritual', text: 'A task she performs on a schedule.', run: () => emit('open-panel', { name: 'rituals' }) },
+    (store.conversations || 0) < 5   // newcomers are offered the guide; later, rituals take its place
+      ? { icon: 'help', title: 'New here?', text: 'How to use Maria, step by step.', run: () => emit('guide') }
+      : { icon: 'ritual', title: 'Appoint a ritual', text: 'A task she performs on a schedule.', run: () => emit('open-panel', { name: 'rituals' }) },
     { icon: 'dream', title: dream ? 'Wake from the dream' : 'Begin a dream', text: dream ? 'Return to remembered conversation.' : 'Incognito: nothing is remembered.',
       run: () => newConversation({ dream: !dream }) },
   ];

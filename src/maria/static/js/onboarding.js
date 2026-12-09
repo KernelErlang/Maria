@@ -171,6 +171,7 @@ export async function startOnboarding() {
       try { state.settings = await patch('/api/settings', { onboarded: true }); emit('settings', state.settings); } catch { /* ignore */ }
     }
     box.close();
+    toast('Need help at any time? The ? at the top right (or F1) opens How to use Maria, step by step.', { timeout: 9000, iconName: 'help' });
     try { state.greeting = (await get('/api/greeting')).text; } catch { /* keep */ }
     emit('onboarded');
     if (!skipped) toast(`${answers.name.trim() ? `Welcome, ${answers.address.trim() || answers.name.trim()}. ` : ''}The clocktower is yours. ${state.settings?.active_model?.startsWith('demo/') ? 'Bind a vessel in the Workshop when you can.' : `I speak through ${modelLabel(state.settings.active_model)}.`}`,

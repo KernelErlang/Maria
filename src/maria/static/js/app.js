@@ -13,6 +13,7 @@ import { initSidebar, toggleSidebar, refresh as refreshSidebar, paintBadges } fr
 import { openPanel } from './panels.js';
 import { openWorkshop } from './workshop.js';
 import { openPalette, openSearch, showShortcuts } from './palette.js';
+import { openGuide } from './guide.js';
 import { startOnboarding } from './onboarding.js';
 import { speak, stopSpeaking, speakingNow } from './voice.js';
 import { sound } from './effects.js';
@@ -134,6 +135,8 @@ function wire() {
   });
   on('toggle-sidebar', () => toggleSidebar());
   on('palette', () => openPalette());
+  on('guide', (topic) => openGuide(typeof topic === 'string' ? topic : undefined));
+  $('#help-btn')?.addEventListener('click', () => openGuide());
   on('search', (q) => openSearch(q || ''));
   on('shortcuts', () => showShortcuts());
   on('onboarding', () => startOnboarding());
@@ -315,6 +318,7 @@ function keyboard() {
       if (document.querySelector('#app.sidebar-open')) { toggleSidebar(false); return; }
       return;
     }
+    if (event.key === 'F1') { event.preventDefault(); openGuide(); return; }
     if (mod && key === 'k') { event.preventDefault(); openPalette(); return; }
     if (mod && event.shiftKey && key === 'o') { event.preventDefault(); newConversation(); return; }
     if (mod && event.shiftKey && key === 'd') { event.preventDefault(); newConversation({ dream: true }); return; }

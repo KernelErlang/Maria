@@ -43,6 +43,7 @@ Plain ES modules, no build step. `index.html` has no inline script (strict CSP).
 | `api.js` | `get`/`post`/`patch`, server-sent events (`readEvents`, `followRun`, `connectEvents`), downloads |
 | `chat.js` | Messages, the live answer (`LiveAnswer`), tool, approval and division cards |
 | `composer.js` | The composer, mode chips (`MODES`), slash commands (`COMMANDS`), incantations |
+| `guide.js` | *How to use Maria*: nine pages of plain, numbered steps (`GUIDE`), each with buttons that open the right place |
 | `workshop.js` | Every setting, by tab (`vessels`, `manner`, `memory`, `privacy`, `context`, `tools`, `appearance`, `system`) |
 | `panels.js` | The Journal, Archive, Covenants and Rituals rooms |
 | `palette.js` | Command palette (`commands()`), search, shortcuts |
@@ -75,3 +76,10 @@ Plain ES modules, no build step. `index.html` has no inline script (strict CSP).
   → `composer.js` (`MODES`, `COMMANDS`) → `chat.js` (`MODE_LABEL`, `MODE_ICON`).
 - **A new run event:** `runner.py` (`emit`) → `chat.js` (`LiveAnswer`) → `cli.py` (`_stream_turn`).
 - **A new tool:** `agent/tools.py` (schema, permission, privacy) → tests in `test_agent.py`.
+
+## Outside the package
+
+- `install.sh`, `install.ps1`, `Install Maria.bat`, `Install Maria.command`: the installers.
+- `.github/workflows/checks.yml`: CI on Linux, Windows and macOS (tests, and the one-line installers end to end).
+- `dev/stage.py`: the scripted staging server for browser checks.
+- When the interface changes a label, update the steps in `guide.js` that name it.

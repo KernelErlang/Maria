@@ -7,6 +7,7 @@ import { THEMES } from './effects.js';
 import { newConversation, openConversation, setConversationField, compactNow, scrollToBottom } from './chat.js';
 
 export const SHORTCUTS = [
+  ['F1', 'How to use Maria: the step-by-step guide'],
   ['Ctrl K', 'Command palette: every action, conversation and incantation'],
   ['Ctrl Shift O', 'New conversation'],
   ['Ctrl Shift D', 'Begin a dream (nothing is remembered)'],
@@ -61,6 +62,7 @@ function commands() {
     { label: state.settings?.ui?.sounds ? 'Silence the bells' : 'Let the bells sound', icon: 'bell', run: () => emit('settings-patch', { ui: { sounds: !state.settings?.ui?.sounds } }) },
     { label: state.settings?.ui?.ambience ? 'Still the night wind' : 'Let the night wind blow', icon: 'speaker', run: () => emit('settings-patch', { ui: { ambience: !state.settings?.ui?.ambience } }) },
     { label: state.settings?.ui?.particles !== false ? 'Still the particles' : 'Let the particles drift', icon: 'spark', run: () => emit('settings-patch', { ui: { particles: state.settings?.ui?.particles === false } }) },
+    { label: 'How to use Maria (step-by-step guide)', icon: 'help', hint: 'F1', run: () => emit('guide') },
     { label: 'The first-night guide', icon: 'sigil', run: () => emit('onboarding') },
     { label: 'Let her rest (stop Maria)', icon: 'moon', run: () => emit('rest') },
     ...THEMES.map((t) => ({ label: `Theme: ${t.name}`, icon: 'palette', group: 'Theme', run: () => emit('settings-patch', { ui: { theme: t.id } }) })),

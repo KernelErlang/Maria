@@ -37,7 +37,7 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
-.venv/bin/python -m pytest -q -p no:warnings           # 123 tests, no network or model needed
+.venv/bin/python -m pytest -q -p no:warnings           # 126 tests, no network or model needed (CI: Linux, Windows, macOS)
 .venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
 for f in src/maria/static/js/*.js; do node --check "$f"; done
 sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
@@ -50,9 +50,14 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
 1. Add an entry at the top of [`docs/agents/CHANGELOG.md`](docs/agents/CHANGELOG.md), and one line to the log below.
 2. Update [`STATUS.md`](docs/agents/STATUS.md) if something became done, verified, broken or blocked.
 3. Record a design choice that a later agent might question in [`DECISIONS.md`](docs/agents/DECISIONS.md).
-4. If behaviour changed, update the README and the guide in `docs/` that owns it.
+4. If behaviour changed, update the README and the guide in `docs/` that owns it, and the in-app guide
+   (`src/maria/static/js/guide.js`) if a step or a label changed.
 
 ## Log (newest first; details in the changelog)
+
+- **2026-12-09**, after folder grants: CI on real Linux, Windows and macOS machines (tests, and the one-line
+  installers end to end), which found and fixed a Windows installer bug and a macOS folder bug; the in-app guide
+  *How to use Maria* (F1, the ? button, `/guide`).
 
 - **2026-12-09**, after the agent notes: folder grants. She may use only the folders granted to her, each **read
   only** or **read and write**, enforced on every operation (`vault/library.py`, `maria folders`, the Archive's

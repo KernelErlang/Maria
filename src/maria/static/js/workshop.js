@@ -461,6 +461,7 @@ async function system(body, s) {
       fieldRow('Version', null, h('span', { class: 'mono' }, `Maria ${status.version} · up ${Math.round((status.uptime || 0) / 60)} min · pid ${status.pid}`))),
     section('Guidance',
       h('div', { class: 'row wrap' },
+        button('How to use Maria', () => emit('guide'), { iconName: 'help', kind: 'primary' }),
         button('Keyboard shortcuts', () => emit('shortcuts'), { iconName: 'keyboard', kind: 'ghost' }),
         button('The first-night guide again', () => emit('onboarding'), { iconName: 'sigil', kind: 'ghost' }),
         button('Incantations', () => emit('prompts-manage'), { iconName: 'scroll', kind: 'ghost' }))),

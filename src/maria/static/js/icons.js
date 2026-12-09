@@ -9,6 +9,7 @@ const P = {
   eye: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/>',
   lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   unlock: '<rect x="5" y="10.5" width="14" height="9.5" rx="1.8"/><path d="M8 10.5V8a4 4 0 0 1 7.5-1.8"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.7v.3"/><path d="M12 16.9h.01"/>',
   divide: '<circle cx="4.5" cy="12" r="1.6"/><path d="M6.1 12h4.4"/><path d="M10.5 12l8-6.5"/><path d="M10.5 12h8.5"/><path d="M10.5 12l8 6.5"/><path d="M16.5 4.2l2 1.3-1 2"/><path d="M17.8 10.4l1.2 1.6-1.2 1.6"/><path d="M16.5 19.8l2-1.3-1-2"/>',
   ask: '<rect x="5" y="10.5" width="14" height="9.5" rx="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14v2.2"/>',
   journal: '<path d="M6 4h11a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M5 18a2 2 0 0 1 2-2h11"/><path d="M9 8h6M9 11h4"/>',

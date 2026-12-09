@@ -21,13 +21,15 @@ status: active
 | Gothic interface | Implemented | Browser checks with Playwright and scripted models; screenshots in `docs/screenshots/` |
 | Dividing the hunt | Implemented | Unit tests (`test_divide`, one server test); browser check of the Divide mode, the live and saved card, the Workshop section and tier suggestions |
 | Folder grants (read only / read and write) | Implemented | Unit tests (`test_folders`, with a check that the tests fail when the guard is removed); browser check of the Archive (tree badges, read-only note, granting, refusing, switching access); `maria folders` run in a sandbox |
-| Private folders | Implemented | POSIX: unit tests and real runs. Windows: the access-list logic is unit-tested on raw security descriptors; **the Windows API calls have never run on Windows** |
+| Private folders | Implemented | POSIX: unit tests and real runs. Windows: unit tests on raw security descriptors, and on a real Windows machine in CI: a folder is created private, widened to Everyone, detected and repaired; the installed Maria's folders are checked private |
 | *Let her rest* and `maria stop` | Implemented | Server test; real server stopped by `maria stop` and from the window (Playwright) |
 | `install.sh` (Linux) | Implemented | Run in a sandboxed home: from a folder, from an archive URL, piped into `sh`, re-run to update, uninstall; shellcheck clean; safety tests (`test_installers`) |
-| `install.sh` (macOS branch: `Maria.app`, icon) | Implemented | **Not run**: no macOS machine was available |
-| `install.ps1`, `Install Maria.bat` | Implemented | **Not run**: PowerShell was not available. Reviewed by hand; ASCII and CRLF checked by tests |
+| `install.sh` (macOS branch: `Maria.app`, icon) | Implemented | Run in CI on GitHub's macOS machine, piped from the commit's raw URL: `Maria.app` and its `maria.icns`, start, answer, stop, uninstall. Not opened by a person (her window, the Dock icon) |
+| `install.ps1` | Implemented | Run in CI on GitHub's Windows machine exactly as a user would, `irm … \| iex` in Windows PowerShell 5.1 from an empty folder: PATH, both shortcuts with her icon, private folders, start, answer, stop, uninstall, and no side effects in the session. The first run found a real bug (see the changelog) |
+| `Install Maria.bat`, `Install Maria.command` | Implemented | Not run: they wait for a key press or a person. Each only calls the installer above |
+| How to use Maria (in-app guide) | Implemented | Browser check: every entry point (?, F1, `/guide`, palette, welcome card, Workshop), all nine pages, the buttons that open the right place, a phone-sized screen |
 
-The suite has 123 tests and needs no network or model. Last full run: all passed (Linux, Python 3.13).
+The suite has 126 tests (one runs only on Windows) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: all passed (Linux, Python 3.13).
 
 ## Known limits
 
@@ -44,15 +46,15 @@ The suite has 123 tests and needs no network or model. Last full run: all passed
 
 ## Blocked
 
-Nothing. (Pushing was refused until the Claude GitHub App was granted the repository; the branch
-`claude/maria-ai-agent-bloodborne-4mdbi0` is now on GitHub.)
+- **The `main` branch.** The pull request needs a `main` branch to merge into, and the repository has none. Creating
+  it from this session was refused by the session's permission check, so the owner creates it on GitHub (or allows
+  the agent to).
 
 ## Next steps
 
-1. Merge the branch to `main` if the owner wishes: the one-line installers fetch from `main`.
-2. Run `install.ps1` on Windows 10 and 11: a fresh install, an update, uninstall, the shortcut and her own window.
-3. Run `install.sh` on macOS: `Maria.app`, its icon, her own window, uninstall.
-4. Confirm the Windows access lists on a real machine: `maria doctor`, then `maria doctor --repair` on a widened folder.
+1. Create `main`, open or merge the pull request, and make `main` the default branch: the one-line installers fetch from `main`.
+2. Open Maria from the Windows shortcut on a real desktop (CI cannot click): her own window, the tray of the console.
+3. Open `Maria.app` on a real Mac: her own window and the Dock icon.
 5. Try grounded answers and division with real models (a local Ollama model and a free cloud tier).
 6. Choose a licence.
 

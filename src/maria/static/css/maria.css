@@ -959,3 +959,18 @@ body.resting #composer { opacity: .45; pointer-events: none; filter: grayscale(.
 .grant-add { margin-top: .9rem; padding-top: .8rem; border-top: 1px dashed var(--line); }
 .tree-item.tree-grant { font-family: var(--font-display); letter-spacing: .04em; }
 .tree-item .badge { margin-left: auto; font-size: .66rem; }
+
+/* How to use Maria (the guide) */
+.guide-lead { font-size: 1.08rem; margin-bottom: 1rem; color: var(--text-1, inherit); }
+.guide-part { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1.1rem 1rem; margin-bottom: .9rem; background: color-mix(in srgb, var(--bg-1) 82%, transparent); }
+.guide-title { display: flex; align-items: center; gap: .6rem; margin: 0 0 .5rem; font-family: var(--font-display); font-size: 1rem; letter-spacing: .04em; color: var(--gold-hi); }
+.guide-index { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--line-2); font-size: .8rem; color: var(--gold); flex: none; }
+.guide-text { margin-bottom: .4rem; }
+.guide-steps { margin: .3rem 0 0; padding-left: 1.6rem; display: flex; flex-direction: column; gap: .45rem; font-size: 1.02rem; line-height: 1.55; }
+.guide-steps li::marker { color: var(--gold); font-weight: 600; }
+.guide-steps li p { margin: 0; display: inline; }
+.guide-steps code, .guide-tip code { word-break: break-all; }
+.guide-tip { display: flex; gap: .5rem; align-items: flex-start; margin-top: .7rem; padding: .55rem .7rem; border-radius: 9px; background: var(--gold-bg); color: var(--text-2, inherit); font-size: .95rem; }
+.guide-tip p { margin: 0; }
+.guide-actions { margin-top: .75rem; }
+.guide-next { justify-content: flex-end; margin-top: .4rem; }

@@ -275,6 +275,7 @@ const COMMANDS = [
   { cmd: '/rituals', desc: 'Scheduled rituals', run: () => { emit('open-panel', { name: 'rituals' }); return true; } },
   { cmd: '/covenants', desc: 'MCP covenants (tools)', run: () => { emit('open-panel', { name: 'covenants' }); return true; } },
   { cmd: '/workshop', desc: 'Settings', run: () => { emit('open-panel', { name: 'workshop' }); return true; } },
+  { cmd: '/guide', desc: 'How to use Maria: every task, step by step', run: () => { emit('guide'); return true; } },
   { cmd: '/rest', desc: 'Let her rest: stop the Maria server', run: () => { emit('rest'); return true; } },
   { cmd: '/remember', args: 'a fact', desc: 'Inscribe a memory', server: true },
   { cmd: '/memory', args: 'list | search | edit | forget | pin | stats', desc: 'Tend memories by command', server: true },

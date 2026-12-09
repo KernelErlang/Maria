@@ -6,7 +6,8 @@ status: active
 
 # Testing
 
-The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (123 tests).
+The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (126 tests, one of them
+Windows-only).
 
 ## Suites
 
@@ -39,10 +40,23 @@ The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:wa
 Not part of `pytest`. Use `dev/stage.py` and a Playwright script (see [WORKFLOW.md](WORKFLOW.md)). Check for page
 errors (`page.on('pageerror')`) and failed requests as well as looking at screenshots.
 
+## On real Windows, macOS and Linux machines (CI)
+
+`.github/workflows/checks.yml` runs on every pull request, on `main`, and by hand (*Actions → checks → Run
+workflow*, or `gh api -X POST repos/OWNER/REPO/actions/workflows/checks.yml/dispatches -f ref=BRANCH`):
+
+- **tests** on `ubuntu-latest`, `windows-latest` and `macos-latest`: lint and the whole suite (on Windows this
+  includes the real security calls of `winacl.py`);
+- **one-line install** on all three, from an empty folder, fetching the installer from the commit under test:
+  `irm … | iex` in Windows PowerShell 5.1, `curl … | sh` elsewhere; then the launcher, PATH, shortcuts and icon,
+  private folders, `serve`, `ask`, `stop`, and an uninstall that must leave her data.
+
+Read a failed job's log with `gh api repos/OWNER/REPO/actions/jobs/JOB_ID/logs`.
+
 ## What cannot be tested here, and must be said so
 
 - **Live models.** Grounding and division are tested with scripted replies, which show that failure modes are
   handled, not how often a real model triggers them.
-- **Windows.** `winacl.py`'s ctypes calls, `install.ps1` and `Install Maria.bat` have not run on Windows.
-- **macOS.** `install.sh`'s `Maria.app` and icon steps, and `Install Maria.command`, have not run on macOS.
+- **Windows and macOS here.** This container is Linux. Windows and macOS are covered by CI instead (below); what CI
+  cannot do is a person's part: opening her window from a shortcut, the double-click installers (they wait for a key).
 - **Her own window** (`pywebview`) has not been opened in these sessions.

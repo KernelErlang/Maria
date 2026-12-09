@@ -64,3 +64,18 @@ read only; the older single-folder setting keeps its old meaning, read and write
 system refuses counts as read only. Grants may not overlap (one file would have two access levels) nor reach her own
 folders (her keys and memories). With one folder, paths stay as they were; with several, they begin with the folder's
 label, so a path always names exactly one grant.
+
+**D15. Only hidden folders above a granted folder are refused, not every "sensitive" name.** The granted folder
+itself may not be hidden or sensitive (`.ssh`, `secrets`), and no folder above it may be hidden. Refusing every
+sensitive name above it refused all of `/private` on macOS (where `/tmp` and `/var` live) and any notes kept under a
+folder called "Private". Files inside a granted folder are still screened by name as before.
+
+**D16. Other operating systems are verified in CI, not assumed.** The agent works in a Linux container, so Windows and
+macOS behaviour is checked on GitHub's machines: the test suite, and the installers exactly as a user runs them.
+Its first Windows run found a bug that no review had (double quotes lost on the way to a program). A claim about
+Windows or macOS should name the CI run that supports it.
+
+**D17. The in-app guide is written for someone who has never used such a program.** One action per step, the exact
+words of each button in bold, where to find it, and a button that goes there. It is plain English with none of her
+gothic vocabulary except where the screen itself uses it. When a label changes, the guide changes with it.
+
