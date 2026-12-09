@@ -154,6 +154,7 @@ export function renderMessage(m, { last = false } = {}) {
     body.append(bubble);
   } else {
     body.append(headEl(m));
+    if (m.meta?.division) body.append(divisionEl(m.meta.division));
     const steps = stepsEl(m.meta?.steps || []);
     if (steps) body.append(steps);
     for (const n of (m.meta?.notices || []).filter((x) => x.level !== 'info')) body.append(noticeEl(n));
@@ -166,8 +167,8 @@ export function renderMessage(m, { last = false } = {}) {
   return el;
 }
 
-const MODE_LABEL = { ask: 'no tools', notes: 'from your notes', web: 'with a web search', normal: '' };
-const MODE_ICON = { ask: 'ask', notes: 'book', web: 'globe' };
+const MODE_LABEL = { ask: 'no tools', notes: 'from your notes', web: 'with a web search', divide: 'divided', normal: '' };
+const MODE_ICON = { ask: 'ask', notes: 'book', web: 'globe', divide: 'divide' };
 
 function headEl(m, live = false) {
   const ref = m.model && m.model !== 'maria/local' ? m.model : '';
@@ -229,6 +230,58 @@ function toolCard(t) {
       t.preview ? h('pre', { class: 'tool-preview', text: t.preview }) : null,
       sourcesEl(t.sources)));
   return card;
+}
+
+// -- the hunt, divided: subtasks, their tiers and vessels ------------------------------------------------------------------
+const TIER_LABEL = { strong: 'Strong', standard: 'Standard', light: 'Light' };
+const fmtMs = (ms) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
+
+function pips(n, cls, label) {
+  return h('span', { class: `pips ${cls}`, 'data-tip': `${label} ${n} of 5`, 'aria-label': `${label} ${n} of 5` },
+    [1, 2, 3, 4, 5].map((i) => h('i', { class: i <= n ? 'on' : '' })));
+}
+
+function subtaskRow(t, tasks, n) {
+  if (!t) return null;
+  const local = t.locality ? t.locality === 'local' : t.model ? localityOf(t.model) === 'local' : true;
+  const deps = (t.depends_on || []).map((d) => tasks.get(d)?.title || d);
+  const stateIcon = t.status === 'running' ? h('span', { class: 'spinner' })
+    : t.status === 'done' ? iconEl('check') : t.status === 'failed' ? iconEl('x') : iconEl('hourglass');
+  const stateText = t.status === 'done' && t.ms ? fmtMs(t.ms) : t.status === 'running' ? 'working' : t.status === 'failed' ? 'failed' : 'waiting';
+  return h('li', { class: ['subtask', `tier-${t.tier}`, `is-${t.status}`], dataset: { id: t.id } },
+    h('details', {},
+      h('summary', {},
+        h('span', { class: 'subtask-n' }, String(n)),
+        h('span', { class: `tier-badge ${t.tier}` }, TIER_LABEL[t.tier] || t.tier),
+        h('span', { class: 'subtask-title' }, t.title),
+        h('span', { class: 'subtask-meta' },
+          pips(t.complexity, 'complexity', 'Complexity'),
+          pips(t.importance, 'importance', 'Importance'),
+          t.model ? h('span', { class: 'badge model-badge', 'data-tip': `${t.model}\n${local ? 'On this machine' : 'A cloud service'}` },
+            iconEl(local ? 'candle' : 'cloud'), modelLabel(t.model)) : h('span', { class: 'badge warn' }, 'no vessel'),
+          h('span', { class: 'tool-state' }, stateIcon, stateText))),
+      h('div', { class: 'subtask-detail' },
+        h('div', { class: 'small muted subtask-instructions' }, t.instructions),
+        deps.length ? h('div', { class: 'tiny faint' }, `Built on: ${deps.join(' · ')}`) : null,
+        t.tried?.length ? h('div', { class: 'tiny faint' }, `Handed on after: ${t.tried.map(modelLabel).join(', ')}`) : null,
+        t.error ? h('div', { class: 'tiny warn-text' }, t.error) : null,
+        t.output ? h('div', { class: 'prose subtask-output', html: renderMarkdown(t.output) }) : null)));
+}
+
+function divisionEl(d, { live = false } = {}) {
+  const tasks = new Map((d.subtasks || []).map((t) => [t.id, t]));
+  const order = d.order?.length ? d.order : [...tasks.keys()];
+  const all = [...tasks.values()];
+  const done = all.filter((t) => t.status === 'done').length;
+  const failed = all.filter((t) => t.status === 'failed').length;
+  const vessels = new Set(all.map((t) => t.model).filter(Boolean)).size;
+  return h('details', { class: ['division-card', live && 'live'], open: live },
+    h('summary', {}, iconEl('chevronRight', 'chev'), h('span', { class: 'tool-icon', html: icon('divide') }),
+      h('span', { class: 'division-title' }, 'The hunt, divided'),
+      h('span', { class: 'division-sum' }, `${done}/${tasks.size} parts${failed ? ` · ${failed} failed` : ''} · ${vessels} vessel${vessels === 1 ? '' : 's'}${d.ms ? ` · ${fmtMs(d.ms)}` : ''}`)),
+    h('ol', { class: 'division-list' }, order.map((id, i) => subtaskRow(tasks.get(id), tasks, i + 1))),
+    h('div', { class: 'tiny faint division-foot' },
+      `${d.planner ? `Planned by ${modelLabel(d.planner)}. ` : ''}Hardest parts first, on the strongest vessel; each part saw only its instructions and the results it needed.`));
 }
 
 function diffEl(diff) {
@@ -662,6 +715,25 @@ class LiveAnswer {
         this.setStatus('She weighs what she found…');
         break;
       }
+      case 'division':
+        if (event.stage === 'planning') this.setStatus('She divides the hunt…');
+        else if (event.stage === 'plan') {
+          this.division = { planner: event.planner, order: event.order, subtasks: event.subtasks.map((t) => ({ ...t })) };
+          this.renderDivision();
+          this.setStatus('Her vessels take up their parts…');
+        } else if (event.stage === 'assembling') this.setStatus('She assembles the parts into one answer…');
+        break;
+      case 'subtask': {
+        const t = this.division?.subtasks.find((x) => x.id === event.id);
+        if (!t) break;
+        if (event.status === 'running') Object.assign(t, { status: 'running', model: event.model, locality: event.locality });
+        else if (event.status === 'retry') t.tried = [...(t.tried || []), event.model];
+        else if (event.status === 'done') Object.assign(t, { status: 'done', model: event.model, locality: event.locality, ms: event.ms, output: event.output });
+        else if (event.status === 'failed') Object.assign(t, { status: 'failed', error: event.error });
+        this.renderDivision();
+        if (event.status === 'running') this.setStatus(`${t.title} · ${modelLabel(event.model)}…`);
+        break;
+      }
       case 'approval':
         this.stepsEl.append(approvalCard(event));
         state.approvals.set(event.id, event);
@@ -688,6 +760,19 @@ class LiveAnswer {
       default:
         break;
     }
+  }
+
+  renderDivision() {
+    const el = divisionEl(this.division, { live: true });
+    if (this.divisionEl) {
+      el.open = this.divisionEl.open;
+      for (const open of this.divisionEl.querySelectorAll('li.subtask > details[open]')) {
+        el.querySelector(`li.subtask[data-id="${CSS.escape(open.parentElement.dataset.id)}"] > details`)?.setAttribute('open', '');
+      }
+      this.divisionEl.replaceWith(el);
+    } else this.stepsEl.before(el);
+    this.divisionEl = el;
+    scrollToBottom();
   }
 
   ensureStep() {

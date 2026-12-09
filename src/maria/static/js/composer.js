@@ -16,6 +16,7 @@ const MODES = [
   { id: 'ask', label: 'No tools', icon: 'ask', tip: 'Pure conversation: no tools, no searching' },
   { id: 'notes', label: 'Notes', icon: 'book', tip: 'Answer only from your notes, with verified quotations' },
   { id: 'web', label: 'Web', icon: 'globe', tip: 'Search the web first, then answer with sources' },
+  { id: 'divide', label: 'Divide', icon: 'divide', tip: 'Split a large task into parts: the hardest go first to your strongest vessel, the rest to lighter ones' },
 ];
 
 let input;
@@ -153,7 +154,7 @@ function renderModes() {
     type: 'button', class: ['mode-chip', state.mode === m.id && 'on'], 'aria-pressed': String(state.mode === m.id), 'data-tip': m.tip,
     onclick: () => { setMode(state.mode === m.id ? 'normal' : m.id); input.focus(); },
   }, iconEl(m.icon), h('span', {}, m.label))));
-  const placeholder = { normal: 'Speak, and she listens…', ask: 'Ask her plainly; she will use no tools…', notes: 'Ask about your notes; she answers with quotations…', web: 'What shall she seek on the web?' };
+  const placeholder = { normal: 'Speak, and she listens…', ask: 'Ask her plainly; she will use no tools…', notes: 'Ask about your notes; she answers with quotations…', web: 'What shall she seek on the web?', divide: 'Give her a large task; she divides it among her vessels…' };
   input.placeholder = editing ? 'Rewrite your message…' : (state.conversation?.dream || state.pending.dream) ? 'Speak freely; this is a dream…' : placeholder[state.mode] || placeholder.normal;
 }
 
@@ -280,6 +281,7 @@ const COMMANDS = [
   { cmd: '/ask', args: 'question', desc: 'Ask without tools', server: true },
   { cmd: '/notes', args: 'question', desc: 'Answer from your notes, quoted', server: true },
   { cmd: '/web', args: 'question', desc: 'Answer with a web search', server: true },
+  { cmd: '/divide', args: 'task', desc: 'Divide a large task among vessels by difficulty', server: true },
   { cmd: '/help', desc: 'Every command she knows', server: true },
 ];
 

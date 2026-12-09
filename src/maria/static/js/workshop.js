@@ -129,6 +129,7 @@ async function vessels(body, s) {
         }, { kind: 'primary', iconName: 'search' }),
         button('Add a provider', () => addProvider(s), { iconName: 'plus' }))),
   );
+  body.append(divisionSection(available, options, s));
   const providers = S().providers || [];
   const local = providers.filter((p) => p.locality_effective === 'local' && p.kind !== 'demo');
   const cloud = providers.filter((p) => p.locality_effective === 'cloud');
@@ -147,6 +148,49 @@ function groupOptions(models) {
     groups.get(key).push({ value: m.ref, label: `${m.model}${m.context ? ` · ${fmtTokens(m.context)}` : ''}` });
   }
   return [...groups].map(([label, opts]) => ({ label, options: opts }));
+}
+
+function modelListEditor(path, available, s) {
+  const list = getPath(S(), path) || [];
+  const save = (next) => saveSetting(path, next).then(() => s.refresh());
+  return h('div', { class: 'model-list' },
+    ...list.map((ref, i) => h('span', { class: 'model-pill' }, `${i + 1}. ${modelLabel(ref)}`,
+      h('button', { type: 'button', 'aria-label': `Remove ${ref}`, onclick: () => save(list.filter((x) => x !== ref)), html: '×' }))),
+    select([{ value: '', label: list.length ? '+ fallback' : '+ add' }, ...groupOptions(available.filter((m) => !list.includes(m.ref)))], '',
+      (value) => value && save([...list, value]), { cls: 'select' }));
+}
+
+function divisionSection(available, options, s) {
+  const tiers = [
+    ['strong', 'Strong vessels', 'For the hardest parts. The place for a free tier of an otherwise paid model, with fallbacks after it. Empty: the “Hard reasoning” route.'],
+    ['standard', 'Standard vessels', 'For ordinary parts. Empty: the “General conversation” route, then the conversation’s vessel.'],
+    ['light', 'Light vessels', 'For simple parts. A small local model is ideal. Empty: the “Quick replies” route, then the standard vessels.'],
+  ];
+  return section('Dividing the hunt',
+    h('p', { class: 'lead' }, 'Give her a large, many-sided task and she splits it into parts, rates each part’s complexity and importance, and sends the hardest first to your strongest vessel before switching to lighter, local or free vessels for the rest. Each part sees only its own instructions and the results it needs; the veil and your consent still apply. Choose the Divide mode, type /divide, or let her decide.'),
+    fieldRow('Divide tasks', 'Off: never, even when asked.', bool('divide.enabled')),
+    fieldRow('Decide for me', 'She divides large, multi-part requests on her own, but only when your tiers lead to different vessels.', bool('divide.auto')),
+    ...tiers.map(([tier, label, hint]) => fieldRow(label, hint, modelListEditor(`divide.${tier}`, available, s))),
+    fieldRow('Planner', 'The vessel that splits the task and rates each part.', choose('divide.planner', options('The conversation’s vessel'))),
+    fieldRow('Strong from complexity', 'Parts rated at least this (of 5) go to the strong vessels.', number('divide.strong_at', { min: 2, max: 5 })),
+    fieldRow('Parts at most', null, number('divide.max_subtasks', { min: 2, max: 12 })),
+    fieldRow('Side by side', 'Independent light or standard parts that may run at once. Strong parts run one at a time, as free tiers are rate limited.', number('divide.parallel', { min: 1, max: 4 })),
+    h('div', { class: 'row wrap', style: { marginTop: '.5rem' } },
+      button('Suggest tiers from my vessels', async (event) => {
+        const b = event.currentTarget;
+        b.disabled = true;
+        try {
+          const { tiers: found } = await get('/api/divide/suggest');
+          const describe = (list) => (list.length ? list.map(modelLabel).join(', ') : 'nothing suitable yet');
+          const line = (label, list) => [h('b', {}, `${label}: `), describe(list), h('br')];
+          const ok = await confirmDialog(h('span', {}, ...line('Strong', found.strong), ...line('Standard', found.standard), ...line('Light', found.light)),
+            { title: 'Shall she arrange her vessels so?', ok: 'Arrange them', cancel: 'Leave them', iconName: 'divide' });
+          if (!ok) return;
+          await saveSetting('divide', { strong: found.strong, standard: found.standard, light: found.light });
+          toast('Her vessels are arranged for dividing the hunt.', { kind: 'ok' });
+          s.refresh();
+        } catch (error) { toastError(error); } finally { b.disabled = false; }
+      }, { iconName: 'spark' })));
 }
 
 function routesEditor(available, s) {

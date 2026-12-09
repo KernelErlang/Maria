@@ -205,3 +205,18 @@ def test_index_rebuild_explains_why_a_cloud_embedder_was_not_used(client, tmp_pa
     result = client.post("/api/notes/index/rebuild", headers=auth({"X-Maria": "1"})).json()
     assert result["mode"] == "lexical" and result["embedded"] == 0
     assert "cloud model" in result["notice"]
+
+
+def test_divide_mode_and_tier_suggestion(client):
+    suggested = client.get("/api/divide/suggest", headers=auth()).json()
+    assert set(suggested["tiers"]) == {"strong", "standard", "light"}
+    assert all(isinstance(refs, list) for refs in suggested["tiers"].values())
+    saved = client.patch("/api/settings", json={"divide": {"strong": ["demo/maria-echo"], "parallel": 3}},
+                         headers=auth()).json()
+    assert saved["divide"]["strong"] == ["demo/maria-echo"] and saved["divide"]["parallel"] == 3
+    assert client.patch("/api/settings", json={"divide": {"parallel": 9}}, headers=auth()).status_code == 422
+    started = client.post("/api/chat", json={"text": "Plan a small feast for four", "mode": "divide"}, headers=auth())
+    assert started.status_code == 200
+    events = read_events(client, started.json()["run_id"])
+    kinds = [e["type"] for e in events]
+    assert kinds[0] == "start" and kinds[-1] == "done" and "division" in kinds

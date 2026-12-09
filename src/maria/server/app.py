@@ -130,7 +130,7 @@ class ChatBody(BaseModel):
     parent_id: str | None = None
     regenerate: str | None = None
     model: str | None = None
-    mode: Literal["normal", "ask", "notes", "web"] = "normal"
+    mode: Literal["normal", "ask", "notes", "web", "divide"] = "normal"
     veil: Literal["open", "ask", "veiled"] | None = None
     dream: bool = False
 
@@ -344,6 +344,17 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
         found = await maria.router.discover_local()
         persist_settings()
         return {"found": found, "models": model_list()}
+
+    @api.get("/api/divide/suggest")
+    async def divide_suggest():
+        """Tiers for dividing tasks, chosen from the vessels that are ready now (not saved until the user agrees)."""
+        from maria.agent.divide import suggest_tiers
+        from maria.llm.providers import PRESETS_BY_ID
+        settings = maria.settings
+        tiers = suggest_tiers(settings.providers, available=lambda ref: maria.router.availability(ref)[0],
+                              active=settings.active_model,
+                              suggested=lambda pid: PRESETS_BY_ID[pid].suggested if pid in PRESETS_BY_ID else ())
+        return {"tiers": tiers}
 
     @api.post("/api/providers/{provider_id}/refresh")
     async def refresh_provider(provider_id: str):

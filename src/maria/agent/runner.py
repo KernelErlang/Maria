@@ -23,12 +23,14 @@ import re
 import time
 from typing import TYPE_CHECKING, Any
 
+from maria.agent import divide
 from maria.agent.context import (build_plan, fit_working, history_after_summary, result_budget_chars,
                                  supports_vision)
 from maria.agent.tools import (ToolContext, ToolFailure, ToolOutput, ToolSpec, parse_arguments,
                                validate_arguments)
 from maria.core import DREAM_PREFIX
 from maria.llm.client import ModelError
+from maria.llm.think import strip_think
 from maria.llm.tokens import estimate_tokens
 from maria.memory.bank import MemoryBank
 from maria.memory.commands import run_command
@@ -47,7 +49,7 @@ _PURE_SMALL_TALK = re.compile(
     r"afternoon|day)|ok(ay)?|cool|nice|great|lovely|wonderful|bye|goodbye|farewell|good ?night|how are you( doing| today)?|"
     r"what'?s up|sup|yo)(,? (maria|lady maria|there|again|my lady))?[\s!.?,~…]*$", re.I)
 _LIST_NOTES = re.compile(r"^(please\s+)?(list|show)(\s+me)?(\s+all)?(\s+of)?\s+(my|the)\s+notes[\s.?!]*$", re.I)
-_MODE_PREFIX = re.compile(r"^/(ask|notes|web)\b[ \t]*", re.I)
+_MODE_PREFIX = re.compile(r"^/(ask|notes|web|divide)\b[ \t]*", re.I)
 _FENCED_CALL = re.compile(r"```(?:json|tool|tool_call)?\s*(\{.*?\})\s*```", re.S)
 
 JSON_PROTOCOL = """## Tools
@@ -70,7 +72,7 @@ class TurnRequest:
     parent_id: str | None = None          # for edits: the parent of the message being re-written
     regenerate: str | None = None          # an assistant message to answer again (a new sibling branch)
     model: str | None = None               # one-off model for this turn
-    mode: str = "normal"                   # normal | ask (no tools) | notes (grounded) | web
+    mode: str = "normal"                   # normal | ask (no tools) | notes (grounded) | web | divide
     unattended: bool = False               # rituals: nobody is present to approve anything
 
 
@@ -142,7 +144,7 @@ class Turn:
         self.conversation: dict = {}
         self.user_message: dict | None = None
         self.user_text = ""
-        self.mode = request.mode if request.mode in {"normal", "ask", "notes", "web"} else "normal"
+        self.mode = request.mode if request.mode in {"normal", "ask", "notes", "web", "divide"} else "normal"
         self.notices: list[dict] = []
         self.steps: list[dict] = []
         self.sources: list[dict] = []
@@ -157,6 +159,10 @@ class Turn:
         self.extra_meta: dict = {}
         self.executed_tools = 0
         self.result_chars = 12000
+        self.division_tasks: list[divide.Subtask] = []
+        self.division_order: list[str] = []
+        self.division_block = ""
+        self._consent_lock = asyncio.Lock()
 
     # -- plumbing ---------------------------------------------------------------------
     def emit(self, **event: Any) -> None:
@@ -287,6 +293,10 @@ class Turn:
                          (self.user_message.get("meta") or {}).get("attachments", []))
         explicit = self.req.model or self.conversation.get("model") or None
         self.route, candidates = app.router.candidates(explicit=explicit, text=self.user_text, has_images=has_images)
+        if self._should_divide(has_images, candidates):
+            await self._divide(candidates)
+        if self.mode == "divide":
+            self.mode = "normal"            # the final answer is an ordinary turn, with tools
         last_error: ModelError | None = None
         for ref in candidates:
             ok, reason = app.router.availability(ref)
@@ -354,6 +364,9 @@ class Turn:
         self.locality = provider.effective_locality()
         window = app.router.context_window(ref)
         self.result_chars = result_budget_chars(window)
+        if self.division_tasks:
+            self.division_block = divide.synthesis_block(self.division_tasks, self.division_order,
+                                                         budget_chars=int(window * 0.45 * 3.2))
         self.emit(type="model", ref=ref, model=model, provider=provider.name, locality=self.locality,
                   route=self.route, window=window)
         if self.mode == "notes":
@@ -645,6 +658,8 @@ class Turn:
                          "that a local model (or the Privacy setting) is needed.")
         if preface:
             extra.append(preface)
+        if self.division_block:
+            extra.append(self.division_block)
         if self.dream:
             extra.append("This is a DREAM (incognito) conversation: nothing in it will be remembered afterwards, and "
                          "you cannot inscribe memories now.")
@@ -681,6 +696,135 @@ class Turn:
             self.extra_meta["compacted"] = True
             return True
         return False
+
+    # -- dividing the hunt: subtasks on vessels suited to their complexity --------------------------------
+    def _usable(self, ref: str) -> bool:
+        """Could this vessel be used for a helper call without breaking the veil or asking an absent user?"""
+        app = self.app
+        if not app.router.availability(ref)[0]:
+            return False
+        if app.router.locality(ref) == "local":
+            return True
+        veil = self.conversation.get("veil", "ask")
+        if veil == "veiled":
+            return False
+        if self.req.unattended and veil != "open":
+            provider, _ = app.router.resolve(ref)
+            return app.has_consent(self.cid, provider.id)
+        return True
+
+    def _chains(self, candidates: list[str]) -> dict[str, list[str]]:
+        app = self.app
+        chains = divide.tier_chains(app.settings.divide, app.settings.routes, candidates)
+        return {tier: [ref for ref in refs if self._usable(ref)] for tier, refs in chains.items()}
+
+    def _should_divide(self, has_images: bool, candidates: list[str]) -> bool:
+        settings = self.app.settings.divide
+        if self.mode == "divide":
+            if not settings.enabled:
+                self.notice("Dividing tasks is turned off (Workshop → Vessels); answering directly.")
+                return False
+            return True
+        if (self.mode != "normal" or not settings.enabled or not settings.auto or has_images or self.req.attachments
+                or not divide.worth_dividing(self.user_text)):
+            return False
+        return divide.switches_vessels(self._chains(candidates))
+
+    async def _consent_once(self, ref: str) -> bool:
+        async with self._consent_lock:          # parallel subtasks never ask the same question twice at once
+            return await self._consent(ref)
+
+    def _for_vessel(self, messages: list[dict], provider) -> list[dict]:
+        if provider.effective_locality() != "local" and self.app.settings.privacy.redact_secrets_to_cloud:
+            return [{**m, "content": redact_secrets(m["content"])} for m in messages]
+        return messages
+
+    async def _divide(self, candidates: list[str]) -> None:
+        app = self.app
+        settings = app.settings.divide
+        chains = self._chains(candidates)
+        planners = [r for r in divide.dedupe(([settings.planner] if settings.planner else []) + candidates)
+                    if self._usable(r)]
+        self.emit(type="division", stage="planning")
+        history, _ = self._history()
+        earlier = [{"role": m["role"], "content": plain_text(m["content"])} for m in history[:-1]]
+        messages = divide.planner_messages(self.user_text, limit=settings.max_subtasks, earlier=earlier)
+        reply, planner = None, None
+        for ref in planners:
+            if not await self._consent_once(ref):
+                continue
+            client, model, provider = app.router.client_for(ref)
+            try:
+                reply = await client.complete(model, self._for_vessel(messages, provider), temperature=0.2,
+                                              num_ctx=app.router.num_ctx(ref))
+                planner = ref
+                break
+            except ModelError as error:
+                self.notice(f"{ref} could not plan the division ({error}).", "warn")
+        tasks = None
+        if reply is not None:
+            try:
+                tasks = divide.parse_plan(reply, max_subtasks=settings.max_subtasks)
+            except divide.PlanError as exc:
+                self.notice(f"{exc} Answering directly.", "warn")
+                reply = ""
+        if not tasks:
+            if reply is None:
+                self.notice("No vessel could plan a division; answering directly.", "warn")
+            elif reply and self.mode == "divide":
+                self.notice("She judged this too small to divide; answering directly.")
+            self.emit(type="division", stage="skipped")
+            return
+        divide.assign_tiers(tasks, settings.strong_at)
+        order = divide.schedule(tasks)
+        by_id = {task.id: task for task in tasks}
+        for task in tasks:
+            task.model = (chains[task.tier] or [""])[0]
+        self.division_tasks, self.division_order = tasks, order
+        self.emit(type="division", stage="plan", planner=planner, order=order,
+                  subtasks=[task.public() for task in tasks])
+        started = time.perf_counter()
+        for group in divide.batches(order, by_id, settings.parallel):
+            await asyncio.gather(*(self._run_subtask(by_id[i], chains[by_id[i].tier], by_id) for i in group))
+        done = sum(task.status == "done" for task in tasks)
+        self.extra_meta["division"] = {"planner": planner, "order": order, "ms": int((time.perf_counter() - started) * 1000),
+                                       "subtasks": [task.public() for task in tasks]}
+        self.emit(type="division", stage="assembling", done=done, total=len(tasks))
+
+    async def _run_subtask(self, task: divide.Subtask, chain: list[str], by_id: dict[str, divide.Subtask]) -> None:
+        app = self.app
+        deps = [by_id[d] for d in task.depends_on]
+        task.status = "running"
+        for ref in chain:
+            if not await self._consent_once(ref):
+                continue
+            client, model, provider = app.router.client_for(ref)
+            window = app.router.context_window(ref)
+            messages = divide.subtask_messages(self.user_text, task, deps,
+                                               budget_chars=max(2000, int((window - 1500) * 3)))
+            task.model, task.locality = ref, provider.effective_locality()
+            self.emit(type="subtask", id=task.id, status="running", model=ref, locality=task.locality, tier=task.tier)
+            started = time.perf_counter()
+            try:
+                output = await client.complete(model, self._for_vessel(messages, provider), temperature=0.3,
+                                               num_ctx=app.router.num_ctx(ref))
+            except ModelError as error:
+                task.tried.append(ref)
+                self.emit(type="subtask", id=task.id, status="retry", model=ref, error=str(error)[:200])
+                continue
+            output = strip_think(output or "").strip()
+            if not output:
+                task.tried.append(ref)
+                self.emit(type="subtask", id=task.id, status="retry", model=ref, error="an empty answer")
+                continue
+            task.output = output
+            task.status, task.ms, task.tokens = "done", int((time.perf_counter() - started) * 1000), estimate_tokens(output)
+            self.emit(type="subtask", id=task.id, status="done", model=ref, locality=task.locality, ms=task.ms,
+                      tokens=task.tokens, output=task.public()["output"])
+            return
+        task.status = "failed"
+        task.error = ("every vessel for it failed" if task.tried else "no vessel was available for its tier")
+        self.emit(type="subtask", id=task.id, status="failed", error=task.error)
 
     # -- grounded answers from notes (Kira's /ask over the vault) ---------------------
     async def _grounded(self, client, model: str) -> dict:

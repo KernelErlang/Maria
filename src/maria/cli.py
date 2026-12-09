@@ -175,6 +175,26 @@ async def _stream_turn(maria, conversation_id: str, text: str, *, model: str | N
                 console.print(safe_display(event["text"]), end="", markup=False)
             elif kind == "step_text":
                 pass
+            elif kind == "division":
+                stage = event.get("stage")
+                if stage == "planning":
+                    console.print("[dim]  ⚔ dividing the hunt…[/]")
+                elif stage == "plan":
+                    tasks = {t["id"]: t for t in event.get("subtasks", [])}
+                    console.print(f"[{GOLD}]  ⚔ {len(tasks)} subtasks[/] [dim](planned by {safe_display(event.get('planner') or '?')})[/]")
+                    for n, ident in enumerate(event.get("order", []), 1):
+                        t = tasks[ident]
+                        console.print(f"[dim]    {n}. [{t['tier']}] {safe_display(t['title'])} · complexity {t['complexity']}, "
+                                      f"importance {t['importance']} → {safe_display(t['model'] or 'no vessel')}[/]")
+                elif stage == "assembling":
+                    console.print(f"[dim]  ⚔ {event.get('done', 0)}/{event.get('total', 0)} done; assembling the answer…[/]")
+            elif kind == "subtask":
+                status = event.get("status")
+                if status == "done":
+                    console.print(f"[dim]    ✓ {event['id']} by {safe_display(event.get('model', ''))} ({event.get('ms', 0)} ms)[/]")
+                elif status in {"retry", "failed"}:
+                    console.print(f"[yellow]    ✗ {event['id']} {safe_display(event.get('model', ''))}: "
+                                  f"{safe_display(event.get('error', ''))}[/]")
             elif kind == "tool_start":
                 console.print(f"\n[dim]  ⚙ {event.get('label') or event['name']} {safe_display(event.get('args', ''))[:120]}[/]")
             elif kind == "tool_end":
@@ -283,12 +303,13 @@ def chat(model: Optional[str] = typer.Option(None, "--model", "-m", help="provid
 @app.command()
 def ask(question: str = typer.Argument(..., help="Your question (use quotes)."),
         model: Optional[str] = typer.Option(None, "--model", "-m"),
-        mode: str = typer.Option("normal", "--mode", help="normal, ask (no tools), notes (grounded), web."),
+        mode: str = typer.Option("normal", "--mode", help="normal, ask (no tools), notes (grounded), web, "
+                                                            "divide (split into subtasks by complexity)."),
         keep: bool = typer.Option(False, "--keep", help="Save the exchange as a conversation."),
         as_json: bool = typer.Option(False, "--json", help="Print a JSON result for scripts.")):
     """Ask one question and print the answer."""
-    if mode not in {"normal", "ask", "notes", "web"}:
-        raise typer.BadParameter("--mode must be normal, ask, notes or web")
+    if mode not in {"normal", "ask", "notes", "web", "divide"}:
+        raise typer.BadParameter("--mode must be normal, ask, notes, web or divide")
 
     async def once() -> int:
         maria = make_maria()

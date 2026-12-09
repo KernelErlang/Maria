@@ -142,6 +142,19 @@ class ToolSettings(_Model):
     permissions: dict[str, Literal["allow", "ask", "deny"]] = Field(default_factory=dict)
 
 
+class DivideSettings(_Model):
+    """Dividing large requests into subtasks, each run on a vessel suited to its complexity."""
+    enabled: bool = True
+    auto: bool = True                    # divide large multi-part requests without being asked
+    strong: list[str] = Field(default_factory=list)     # empty: the 'reasoning' route
+    standard: list[str] = Field(default_factory=list)   # empty: the 'general' route
+    light: list[str] = Field(default_factory=list)      # empty: the 'fast' route
+    planner: str = ""                    # empty: the conversation's vessel
+    max_subtasks: int = Field(6, ge=2, le=12)
+    strong_at: int = Field(4, ge=2, le=5)              # complexity at or above this goes to the strong tier
+    parallel: int = Field(2, ge=1, le=4)               # independent light/standard subtasks run together
+
+
 class UISettings(_Model):
     theme: str = "clocktower"
     lunar_theme: bool = True
@@ -183,6 +196,7 @@ class Settings(_Model):
     context: ContextSettings = Field(default_factory=ContextSettings)
     vault: VaultSettings = Field(default_factory=VaultSettings)
     tools: ToolSettings = Field(default_factory=ToolSettings)
+    divide: DivideSettings = Field(default_factory=DivideSettings)
     ui: UISettings = Field(default_factory=UISettings)
     server: ServerSettings = Field(default_factory=ServerSettings)
 

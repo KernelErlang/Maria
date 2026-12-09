@@ -8,10 +8,7 @@ import pytest
 
 from maria.agent.runner import TurnRequest, compact_conversation, parse_json_calls
 from maria.agent.tools import calculate, parse_arguments, validate_arguments
-from maria.config import ProviderSettings
-from maria.core import Maria
 from maria.llm.client import BaseClient, ModelError
-from maria.paths import Paths
 from maria.rituals import next_run
 
 FAKE_MCP = str(Path(__file__).with_name("fake_mcp_server.py"))
@@ -58,36 +55,6 @@ def text(value):
 
 def call(name, arguments, ident="c1"):
     return {"type": "tool_calls", "calls": [{"id": ident, "name": name, "arguments": json.dumps(arguments)}]}
-
-
-@pytest.fixture
-def make_app(tmp_path):
-    apps = []
-
-    def factory(clients: dict | None = None, **settings_patch):
-        app = Maria(Paths.resolve(home=tmp_path / "home"))
-        app.settings.providers.append(ProviderSettings(id="local", name="Local", kind="openai",
-                                                       base_url="http://127.0.0.1:9/v1", locality="local",
-                                                       custom=True, models=["m"]))
-        app.settings.providers.append(ProviderSettings(id="cloudy", name="Cloudy", kind="openai",
-                                                       base_url="https://cloud.example/v1", locality="cloud",
-                                                       custom=True, models=["big"]))
-        patch = {"active_model": "local/m", "ui": {"suggestions": False}, "memory": {"reflect": False}}
-        for key, value in settings_patch.items():
-            patch[key] = value if not isinstance(value, dict) else {**patch.get(key, {}), **value}
-        app.update_settings(patch)
-        if clients is not None:
-            real = app.router.client
-            app.router.client = lambda provider: clients.get(provider.id) or real(provider)
-        apps.append(app)
-        return app
-
-    yield factory
-    for app in apps:
-        try:
-            asyncio.run(app.close())
-        except RuntimeError:
-            pass
 
 
 async def turn(app, conversation_id, message="", *, approve=None, **kwargs):
