@@ -142,6 +142,18 @@ def serve(paths: Paths, *, host: str = "127.0.0.1", port: int = 7777, open_brows
     config = uvicorn.Config(application, host=host, port=chosen, log_level="warning", lifespan="on",
                             timeout_graceful_shutdown=3, ws="none")
     server = uvicorn.Server(config)
+    windows: list = []
+
+    def rest() -> None:
+        """"Let her rest" from the window, or `maria stop`: end the server, and the desktop window with it."""
+        server.should_exit = True
+        for window in windows:
+            try:
+                window.destroy()
+            except Exception:       # the window may already be closing
+                pass
+
+    application.state.rest = rest
     if desktop:
         try:
             import webview  # type: ignore
@@ -154,7 +166,8 @@ def serve(paths: Paths, *, host: str = "127.0.0.1", port: int = 7777, open_brows
         deadline = time.time() + 20
         while time.time() < deadline and not running_maria(chosen):
             time.sleep(0.2)
-        webview.create_window("Maria", url, width=1280, height=860, min_size=(380, 560), background_color="#0b0a0d")
+        windows.append(webview.create_window("Maria", url, width=1280, height=860, min_size=(380, 560),
+                                             background_color="#0b0a0d"))
         webview.start()
         server.should_exit = True
         thread.join(timeout=8)
@@ -171,6 +184,25 @@ def serve(paths: Paths, *, host: str = "127.0.0.1", port: int = 7777, open_brows
         except OSError:
             pass
     return 0
+
+
+def stop_running(paths: Paths) -> bool | None:
+    """Ask a running Maria to rest. True: she is stopping; False: none was running; None: she would not stop."""
+    instance = read_instance(paths)
+    port = (instance or {}).get("port", 7777)
+    if not running_maria(port):
+        return False
+    try:
+        response = httpx.post(f"http://127.0.0.1:{port}/api/rest", timeout=5, trust_env=False,
+                              headers={"X-Maria-Token": load_token(paths), "X-Maria": "1"})
+    except httpx.HTTPError:
+        return None
+    if response.status_code != 200:
+        return None
+    deadline = time.time() + 10
+    while time.time() < deadline and running_maria(port):
+        time.sleep(0.2)
+    return True
 
 
 def open_running(paths: Paths) -> bool:

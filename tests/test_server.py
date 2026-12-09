@@ -220,3 +220,17 @@ def test_divide_mode_and_tier_suggestion(client):
     events = read_events(client, started.json()["run_id"])
     kinds = [e["type"] for e in events]
     assert kinds[0] == "start" and kinds[-1] == "done" and "division" in kinds
+
+
+def test_let_her_rest_stops_only_a_server_started_by_maria(client):
+    assert client.post("/api/rest", headers={"X-Maria": "1"}).status_code == 401          # never without the token
+    assert client.post("/api/rest", headers=auth()).status_code == 409                    # no launcher: nothing to stop
+    stopped = []
+    client.app.state.rest = lambda: stopped.append(True)
+    assert client.post("/api/rest", headers=auth()).json() == {"resting": True}
+    import time
+    deadline = time.time() + 3
+    while not stopped and time.time() < deadline:
+        client.get("/api/ping")
+        time.sleep(0.1)
+    assert stopped == [True]

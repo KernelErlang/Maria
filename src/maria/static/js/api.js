@@ -91,7 +91,7 @@ async function readEvents(response, onData, signal) {
       if (signal?.aborted) return true;
     }
   } finally {
-    try { reader.cancel(); } catch { /* already closed */ }
+    reader.cancel().catch(() => { /* the stream already ended or broke */ });
   }
 }
 

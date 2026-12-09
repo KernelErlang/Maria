@@ -65,6 +65,11 @@ class Guard:
         self.hosts = hosts
         self.cookie = cookie
 
+    @property
+    def state(self):
+        """The guarded app's state, so the launcher can hand it hooks such as ``rest``."""
+        return self.app.state
+
     def authorised(self, headers: dict[str, str]) -> bool:
         supplied = headers.get("x-maria-token", "")
         if not supplied and headers.get("cookie"):
@@ -287,6 +292,15 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
     @api.get("/api/status")
     async def status():
         return maria.status()
+
+    @api.post("/api/rest")
+    async def rest():
+        """Stop the server (the window's "Let her rest"), for launches that have no terminal to press Ctrl+C in."""
+        stop = getattr(api.state, "rest", None)
+        if stop is None:
+            fail(409, "This Maria was not started by the maria command, so she cannot stop herself.")
+        asyncio.get_running_loop().call_later(0.4, stop)       # let this answer reach the window first
+        return {"resting": True}
 
     @api.get("/api/greeting")
     async def get_greeting():

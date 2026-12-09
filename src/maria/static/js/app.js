@@ -1,8 +1,8 @@
 // Maria's front door: bootstrap, the live event stream, global shortcuts and wiring between the parts.
 
-import { get, patch, connectEvents, download } from './api.js';
+import { get, patch, post, connectEvents, download } from './api.js';
 import { state, emit, on } from './state.js';
-import { $, h, iconEl, installTooltips, toast, toastError, handleEscape, overlayOpen, copyText, modal, debounce } from './ui.js';
+import { $, h, iconEl, installTooltips, toast, toastError, handleEscape, overlayOpen, copyText, modal, debounce, confirmDialog } from './ui.js';
 import { applyAppearance, particles, startClock } from './effects.js';
 import {
   initChat, openConversation, newConversation, updateHeader, stop, send, closeApproval, approvalCard, approvalTitle,
@@ -145,6 +145,30 @@ function wire() {
     download(`/api/conversations/${state.conversation.id}/export`, `conversation.${format}`, { format }).catch(toastError);
   });
   on('approval-closed', ({ id }) => globalToasts.get(id)?.close());
+  on('rest', () => letHerRest());
+}
+
+// "Let her rest": stop the server from the window, for launches that have no terminal (desktop shortcuts).
+async function letHerRest() {
+  const busy = (state.status?.runs || []).length;
+  const ok = await confirmDialog(
+    `She will stop her server and this window will fall quiet.${busy ? ' An answer still being written will be cut short.' : ''} Everything already saved is kept. Wake her again with her shortcut or the maria command.`,
+    { title: 'Let her rest?', ok: 'Let her rest', cancel: 'Not yet', iconName: 'moon' });
+  if (!ok) return;
+  try {
+    await post('/api/rest');
+  } catch (error) {
+    toastError(error);
+    return;
+  }
+  state.resting = true;
+  offlineToast?.close();
+  offlineToast = null;
+  document.body.classList.add('resting');
+  document.getElementById('thread-inner').replaceChildren(h('div', { class: 'hero' },
+    h('h2', { class: 'hero-greeting' }, 'She rests.'),
+    h('p', { class: 'muted' }, 'The clocktower is quiet. You may close this window; wake her again with her shortcut or the maria command.'),
+    h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => location.reload() }, iconEl('refresh'), 'She is awake again')));
 }
 
 // -- the live event stream ----------------------------------------------------------------------------------------
@@ -160,6 +184,7 @@ function connect() {
       state.online = online;
       emit('status', state.status);
       if (!online) {
+        if (state.resting) return;
         offlineToast = offlineToast || toast('The connection to the maria server is lost. Reconnecting…', { kind: 'warn', timeout: 0, iconName: 'hourglass' });
       } else {
         offlineToast?.close();

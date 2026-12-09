@@ -123,6 +123,20 @@ def open_window():
         raise typer.Exit(1)
 
 
+@app.command()
+def stop():
+    """Let a running Maria rest (stop her server), e.g. one started from a desktop shortcut."""
+    from maria.server.launch import stop_running
+    result = stop_running(paths())
+    if result is False:
+        console.print("Maria is not running.")
+    elif result is None:
+        err.print(f"[{BLOOD}]She did not answer the request to rest.[/] Close the window or terminal she runs in.")
+        raise typer.Exit(1)
+    else:
+        console.print("She rests now. Good night, hunter.")
+
+
 # -- conversation in the terminal ---------------------------------------------------------
 async def _cli_approval(record: dict) -> dict:
     payload = record["payload"]

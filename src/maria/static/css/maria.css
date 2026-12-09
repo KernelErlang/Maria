@@ -949,3 +949,6 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .prose h1, .prose h2, .prose h3, .msg-name, .conv-title { color: #5a3d0a; }
   .codeblock, .prose code { background: #f6f6f6; color: #111; }
 }
+
+/* She rests: the server was stopped from the window */
+body.resting #composer { opacity: .45; pointer-events: none; filter: grayscale(.4); }

@@ -464,6 +464,9 @@ async function system(body, s) {
         button('Keyboard shortcuts', () => emit('shortcuts'), { iconName: 'keyboard', kind: 'ghost' }),
         button('The first-night guide again', () => emit('onboarding'), { iconName: 'sigil', kind: 'ghost' }),
         button('Incantations', () => emit('prompts-manage'), { iconName: 'scroll', kind: 'ghost' }))),
+    section('Rest',
+      h('p', { class: 'lead' }, 'Stop her server, as Ctrl+C would in a terminal: for when she was opened from a shortcut. “maria stop” does the same.'),
+      h('div', { class: 'row wrap' }, button('Let her rest', () => emit('rest'), { iconName: 'moon', kind: 'ghost' }))),
     section('About',
       h('div', { class: 'prose small', html: renderMarkdown([
         `**Maria ${status.version}**: a private companion that runs on your machine, remembers you in a journal you can read, and answers through the model you choose.`,

@@ -62,6 +62,7 @@ function commands() {
     { label: state.settings?.ui?.ambience ? 'Still the night wind' : 'Let the night wind blow', icon: 'speaker', run: () => emit('settings-patch', { ui: { ambience: !state.settings?.ui?.ambience } }) },
     { label: state.settings?.ui?.particles !== false ? 'Still the particles' : 'Let the particles drift', icon: 'spark', run: () => emit('settings-patch', { ui: { particles: state.settings?.ui?.particles === false } }) },
     { label: 'The first-night guide', icon: 'sigil', run: () => emit('onboarding') },
+    { label: 'Let her rest (stop Maria)', icon: 'moon', run: () => emit('rest') },
     ...THEMES.map((t) => ({ label: `Theme: ${t.name}`, icon: 'palette', group: 'Theme', run: () => emit('settings-patch', { ui: { theme: t.id } }) })),
     ...['open', 'ask', 'veiled'].map((v) => ({ label: `Veil: ${v === 'open' ? 'unveiled' : v === 'ask' ? 'ask for consent' : 'veiled (local only)'}`, icon: v === 'veiled' ? 'lock' : 'veil', group: 'Veil', run: () => setConversationField({ veil: v }) })),
     ...state.models.filter((m) => m.available && m.enabled !== false).slice(0, 80).map((m) => ({ label: `Vessel: ${m.model}`, hint: `${m.provider_name} · ${m.locality}`, icon: m.locality === 'local' ? 'candle' : 'cloud', group: 'Vessel', run: () => { setConversationField({ model: m.ref }); toast(`She will answer through ${modelLabel(m.ref)}.`, { kind: 'ok', timeout: 1800 }); } })),
