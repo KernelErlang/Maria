@@ -290,7 +290,8 @@ if (-not (($env:Path -split ';') -contains $BinDir)) { $env:Path = "$env:Path;$B
 
 # -- shortcuts ----------------------------------------------------------------------------------------------------------
 if (-not $NoShortcut) {
-  $iconSource = Get-NativeOutput $VenvPython @('-c', 'import maria, pathlib; print(pathlib.Path(maria.__file__).parent / "static" / "art" / "maria.ico")')
+  # No double quotes inside arguments: Windows PowerShell 5.1 strips them on the way to a program.
+  $iconSource = Get-NativeOutput $VenvPython @('-c', 'import maria, pathlib; print(pathlib.Path(maria.__file__).parent.joinpath(''static'', ''art'', ''maria.ico''))')
   $icon = Join-Path $InstallDir 'maria.ico'
   if ($iconSource -and (Test-Path -LiteralPath $iconSource)) { Copy-Item -LiteralPath $iconSource -Destination $icon -Force }
   $shell = New-Object -ComObject WScript.Shell

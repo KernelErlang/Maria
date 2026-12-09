@@ -72,8 +72,9 @@ jobs:
                               (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Maria.lnk'))) {
             if (-not (Test-Path $link)) { throw "missing shortcut $link" }
             $target = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
-            Write-Host "$link -> $($target.TargetPath) $($target.Arguments)"
+            Write-Host "$link -> $($target.TargetPath) $($target.Arguments) (icon: $($target.IconLocation))"
             if (-not (Test-Path $target.TargetPath)) { throw "the shortcut points nowhere" }
+            if ($target.IconLocation -notlike '*maria.ico*') { throw "the shortcut has no icon" }
           }
       - name: Her folders are private (the real Windows access lists)
         shell: powershell

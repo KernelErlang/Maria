@@ -66,3 +66,12 @@ def test_windows_installer_files_keep_their_shape():
     bat = (ROOT / "Install Maria.bat").read_bytes()
     assert bat.count(b"\r\n") == bat.count(b"\n") and b"install.ps1" in bat
     assert os.access(ROOT / "Install Maria.command", os.X_OK) and os.access(INSTALL_SH, os.X_OK)
+
+
+def test_windows_installer_passes_no_double_quotes_to_programs():
+    # Windows PowerShell 5.1 strips double quotes from arguments on their way to a program, which once broke the
+    # Python one-liner that finds her icon. Code given to `python -c` must use single quotes only.
+    import re
+    text = (ROOT / "install.ps1").read_text()
+    snippets = re.findall(r"'-c',\s*'((?:[^']|'')*)'", text)
+    assert snippets and all('"' not in code for code in snippets), snippets
