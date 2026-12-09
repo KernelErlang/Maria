@@ -36,6 +36,15 @@ from maria.config import ConfigError, save_settings
 from maria.paths import Paths
 from maria.safety import safe_display
 
+# On Windows, output sent through a pipe uses an old code page that lacks her marks (✓ ✦ ·): replace what cannot be
+# written rather than crash. A real console is unaffected.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure") and (getattr(_stream, "encoding", "") or "").lower().replace("-", "") != "utf8":
+        try:
+            _stream.reconfigure(errors="replace")
+        except (ValueError, OSError):
+            pass
+
 console = Console(highlight=False)
 err = Console(stderr=True, highlight=False)
 app = typer.Typer(add_completion=False, invoke_without_command=True, no_args_is_help=False,

@@ -47,6 +47,9 @@ param(
   [switch]$Yes
 )
 
+# Everything below runs in its own scope: run as "irm ... | iex", it must leave nothing behind in your session
+# (no preferences, variables or functions).
+& {
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'      # Invoke-WebRequest is many times slower with its progress bar
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
@@ -296,6 +299,7 @@ if (-not $NoShortcut) {
       Warn "$path exists and was not made by this installer; it was left alone."
       continue
     }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
     $link = $shell.CreateShortcut($path)
     $link.TargetPath = $VenvMaria
     $link.Arguments = 'serve --desktop'
@@ -315,4 +319,5 @@ Note 'Update: run this installer again.   Remove: run it with -Uninstall.'
 if ($Launch) {
   Say 'Waking her...'
   Start-Process -FilePath $VenvMaria -ArgumentList @('serve', '--desktop') -WindowStyle Minimized
+}
 }

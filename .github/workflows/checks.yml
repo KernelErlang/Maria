@@ -1,0 +1,155 @@
+# Maria's checks, on real Linux, Windows and macOS machines:
+#   tests    the whole test suite and the linters (on Windows this exercises the real folder-privacy calls)
+#   install  the one-line installers exactly as a user runs them, from this very commit: install, run, stop and
+#            uninstall, then a check that her memories and settings were left alone
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Maria for development
+        run: python -m pip install -e ".[dev,pdf]" pyflakes
+      - name: Lint
+        run: python -m pyflakes src tests dev
+      - name: Tests
+        run: python -m pytest -q -p no:warnings
+      - name: Interface scripts parse
+        if: runner.os == 'Linux'
+        run: for f in src/maria/static/js/*.js; do node --check "$f"; done
+      - name: The installer is POSIX sh
+        if: runner.os == 'Linux'
+        run: sh -n install.sh && shellcheck -s sh install.sh "Install Maria.command"
+
+  install-windows:
+    name: one-line install (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      MARIA_REPO: ${{ github.repository }}
+      MARIA_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: irm ... | iex, in Windows PowerShell 5.1, from an empty folder
+        shell: powershell
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          $before = $ErrorActionPreference
+          irm "https://raw.githubusercontent.com/$env:MARIA_REPO/$env:MARIA_REF/install.ps1" | iex
+          if ($ErrorActionPreference -ne $before) { throw "the installer changed this session's settings" }
+          if (Get-Command Say -ErrorAction SilentlyContinue) { throw "the installer left its functions behind" }
+      - name: She is installed, on PATH, with shortcuts
+        shell: powershell
+        run: |
+          $bin = Join-Path $env:LOCALAPPDATA 'Programs\Maria\bin'
+          & "$bin\maria.cmd" --version
+          if ($LASTEXITCODE) { throw 'maria --version failed' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (-not (($userPath -split ';') -contains $bin)) { throw "$bin is not on the user PATH" }
+          foreach ($link in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'Maria.lnk'),
+                              (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Maria.lnk'))) {
+            if (-not (Test-Path $link)) { throw "missing shortcut $link" }
+            $target = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+            Write-Host "$link -> $($target.TargetPath) $($target.Arguments)"
+            if (-not (Test-Path $target.TargetPath)) { throw "the shortcut points nowhere" }
+          }
+      - name: Her folders are private (the real Windows access lists)
+        shell: powershell
+        run: |
+          $py = Join-Path $env:LOCALAPPDATA 'Programs\Maria\venv\Scripts\python.exe'
+          & $py -c "from maria.paths import Paths, privacy_problems; p = Paths.resolve().ensure(); problems = privacy_problems(p); print(problems or 'private'); raise SystemExit(1 if problems else 0)"
+          if ($LASTEXITCODE) { throw 'her folders are not private' }
+          & (Join-Path $env:LOCALAPPDATA 'Programs\Maria\bin\maria.cmd') doctor
+          exit 0
+      - name: She starts, answers and rests
+        shell: powershell
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Maria\venv\Scripts\maria.exe'
+          $server = Start-Process -FilePath $exe -ArgumentList 'serve', '--no-browser', '--port', '7801' -PassThru -WindowStyle Hidden
+          $ok = $false
+          for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
+            try { $ok = (Invoke-RestMethod -Uri 'http://127.0.0.1:7801/api/ping' -TimeoutSec 2).maria } catch { Start-Sleep 1 }
+          }
+          if (-not $ok) { throw 'the server did not answer' }
+          & $exe ask "Hello" --json
+          if ($LASTEXITCODE) { throw 'maria ask failed' }
+          & $exe stop
+          if (-not $server.WaitForExit(15000)) { throw 'the server did not stop' }
+      - name: Uninstall removes only what it made
+        shell: powershell
+        run: |
+          & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/$env:MARIA_REPO/$env:MARIA_REF/install.ps1"))) -Uninstall
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Maria')) { throw 'the program was left behind' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Maria.lnk')) { throw 'a shortcut was left behind' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($userPath -split ';') -match 'Programs\\Maria\\bin') { throw 'PATH still names Maria' }
+          if (-not (Test-Path (Join-Path $env:APPDATA 'Maria'))) { throw 'her settings should have been kept' }
+
+  install-unix:
+    name: one-line install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      MARIA_REPO: ${{ github.repository }}
+      MARIA_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: curl ... | sh, from an empty folder
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL "https://raw.githubusercontent.com/$MARIA_REPO/$MARIA_REF/install.sh" | sh
+      - name: She is installed, with a launcher and a shortcut
+        run: |
+          "$HOME/.local/bin/maria" --version
+          if [ "$RUNNER_OS" = macOS ]; then
+            test -x "$HOME/Applications/Maria.app/Contents/MacOS/Maria"
+            ls -la "$HOME/Applications/Maria.app/Contents/Resources/"
+            test -f "$HOME/Applications/Maria.app/Contents/Resources/maria.icns"
+          else
+            test -f "$HOME/.local/share/applications/maria.desktop"
+          fi
+      - name: She starts, answers and rests
+        run: |
+          maria="$HOME/.local/bin/maria"
+          "$maria" serve --no-browser --port 7801 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:7801/api/ping && break; sleep 1; done
+          curl -sf http://127.0.0.1:7801/api/ping
+          "$maria" ask "Hello" --json
+          "$maria" stop
+          sleep 2
+          if curl -sf http://127.0.0.1:7801/api/ping; then echo "she did not rest"; exit 1; fi
+          "$HOME/.local/share/maria-app/venv/bin/python" -c "from maria.paths import Paths, privacy_problems; p = Paths.resolve().ensure(); problems = privacy_problems(p); print(problems or 'private'); raise SystemExit(1 if problems else 0)"
+      - name: Uninstall removes only what it made
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/$MARIA_REPO/$MARIA_REF/install.sh" | sh -s -- --uninstall
+          test ! -e "$HOME/.local/share/maria-app"
+          test ! -e "$HOME/.local/bin/maria"
+          for rc in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.zshrc"; do
+            if [ -f "$rc" ] && grep -q maria-installer "$rc"; then echo "$rc still names Maria"; exit 1; fi
+          done
+          test -d "$HOME/.local/share/maria"

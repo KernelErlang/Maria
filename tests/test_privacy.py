@@ -98,3 +98,21 @@ def test_posix_modes_are_checked_and_repaired(tmp_path):
     assert stat.S_IMODE(paths.data_dir.stat().st_mode) == 0o700
     assert stat.S_IMODE(paths.secrets_file.stat().st_mode) == 0o600
     assert privacy_problems(paths) == []
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the real Windows security calls")
+def test_on_windows_a_private_folder_is_created_checked_widened_and_repaired(tmp_path):
+    import subprocess
+    folder = tmp_path / "Maria"
+    winacl.create_private_dir(folder)
+    owner, aces = winacl.read_security(folder)
+    assert owner and aces is not None
+    assert winacl.check(folder) == [], winacl.describe(aces) if hasattr(winacl, "describe") else aces
+    # Let Everyone read it, as a careless share or a migrated profile might: she must notice.
+    subprocess.run(["icacls", str(folder), "/grant", "*S-1-1-0:(OI)(CI)R"], check=True, capture_output=True)
+    assert winacl.check(folder), "a folder anyone can read must be reported"
+    winacl.make_private(folder)
+    assert winacl.check(folder) == []
+    note = folder / "secrets.json"
+    note.write_text("{}")                                    # a file made inside inherits the private list
+    assert winacl.check(note) == []

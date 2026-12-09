@@ -30,10 +30,12 @@ def vault(tmp_path):
 def test_listing_skips_hidden_sensitive_and_links(vault, tmp_path):
     outside = tmp_path / "outside.md"
     outside.write_text("outside")
-    if hasattr(os, "symlink"):
+    try:
         os.symlink(outside, vault.root / "link.md")
-        # A hard link inside the folder could alias a file outside it: both names are refused.
-        os.link(outside, vault.root / "alias.md")
+    except (OSError, NotImplementedError):
+        pass                    # Windows without the symlink privilege: nothing to test here
+    # A hard link inside the folder could alias a file outside it: both names are refused.
+    os.link(outside, vault.root / "alias.md")
     notes = vault.list_notes()
     assert notes == ["AI Agents.md", "Reading/Krishnamurti.md", "Transformers.md"]
     assert vault.tree()[0]["type"] == "folder"
