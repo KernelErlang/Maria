@@ -1,0 +1,606 @@
+<p align="center">
+  <img src="src/maria/static/art/icon.svg" width="112" alt="Maria's sigil: a clock face, a crescent moon and a blood-red blade">
+</p>
+
+<h1 align="center">Maria</h1>
+
+<p align="center">
+  <em>of the Astral Clocktower</em><br>
+  A local-first AI agent with a gothic face, a memory of her own,<br>
+  and the manners of a hunter who has seen too much.
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#a-tour">A tour</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#vessels-local-and-free-cloud-models">Models</a> ·
+  <a href="#her-memory">Memory</a> ·
+  <a href="#everything-kira-does-and-more">Kira parity</a> ·
+  <a href="#keyboard-shortcuts">Shortcuts</a> ·
+  <a href="#command-line">CLI</a>
+</p>
+
+![Maria's home on a full-moon evening: the clocktower sigil, a moonlit skyline and the composer](docs/screenshots/hero.jpg)
+
+Maria is a personal AI agent that runs on your own computer. She speaks through a gothic web interface (or your
+terminal). She works with **private local models** or **free cloud models**, and you can switch between them at any
+moment. She **remembers what matters across conversations** in a small journal that you can read and edit. She reads
+your notes and, with your leave, amends them. She calls tools from **MCP servers**, and she performs scheduled
+**rituals**.
+
+Her manner is inspired by Lady Maria of the Astral Clocktower: noble, dry, protective, a little haunted. You can turn
+that down to plain and professional with one setting. Substance always comes first: atmosphere never hides an answer,
+a code block or a step.
+
+> [!NOTE]
+> **A fan project.** Maria is an unofficial, non-commercial fan work. It is not affiliated with or endorsed by
+> FromSoftware or Sony Interactive Entertainment. It contains no game assets: no images, music, sound, dialogue or
+> fonts from the game. Every picture is original SVG drawn in code, the sounds are synthesised in the browser, and the
+> fonts are open-licensed. Her personality is an original characterisation, and no game dialogue is reproduced.
+
+---
+
+## Contents
+
+- [Highlights](#highlights)
+- [Quick start](#quick-start)
+- [A tour](#a-tour)
+- [Features](#features)
+  - [Conversation](#conversation)
+  - [Vessels: local and free cloud models](#vessels-local-and-free-cloud-models)
+  - [The context window](#the-context-window)
+  - [Her memory](#her-memory)
+  - [The Archive: your notes](#the-archive-your-notes)
+  - [Her instruments: built-in tools](#her-instruments-built-in-tools)
+  - [Covenants: MCP servers](#covenants-mcp-servers)
+  - [Rituals: scheduled prompts](#rituals-scheduled-prompts)
+  - [The veil: privacy](#the-veil-privacy)
+  - [Her manner and voice](#her-manner-and-voice)
+  - [Appearance](#appearance)
+  - [Quality of life](#quality-of-life)
+- [Everything Kira does, and more](#everything-kira-does-and-more)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Commands in the composer](#commands-in-the-composer)
+- [Command line](#command-line)
+- [Configuration and files](#configuration-and-files)
+- [Security model](#security-model)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [Credits, fonts and licence](#credits-fonts-and-licence)
+
+Deeper guides live in [`docs/`](docs): [models](docs/MODELS.md), [memory](docs/MEMORY.md), [MCP](docs/MCP.md),
+[privacy and security](docs/PRIVACY.md), [architecture](docs/ARCHITECTURE.md) and the full
+[Kira parity map](docs/KIRA_PARITY.md).
+
+## Highlights
+
+- **A gorgeous gothic interface.** Six themes, a moon that follows the real lunar phase, and drifting motes, ash,
+  rain, petals or snow. The art (clocktower, skyline, sigils, cameo) is original SVG generated in code. The interface
+  works with mouse, keyboard and touch, labels its controls for screen readers, and can be installed as an app from
+  your browser.
+- **Memory like a confidant's.** She distils conversations into short memories and chapter summaries in one compact
+  SQLite file. She keeps a human-readable journal, `MARIA_MEMORY.md`, that you can edit by hand: your edits sync back.
+  Memories fade when unused, are capped, and are de-duplicated, so storage stays small for years.
+- **Any model, local or free.** Ollama, LM Studio, llama.cpp, Jan, KoboldCpp, vLLM, text-generation-webui and GPT4All
+  on your machine. OpenRouter's free models, Google Gemini, Groq, Cerebras, Mistral, GitHub Models, Hugging Face,
+  NVIDIA NIM and SambaNova in the cloud. Any other OpenAI-compatible server or LiteLLM gateway also works. Switch per
+  conversation or per answer, and set fallback chains for when a free tier runs dry.
+- **A context window that never silently forgets.** A token budget plans every request. A meter shows how full the
+  window is. When it fills, older pages are condensed into a running summary.
+- **Everything Kira does.** A guarded notes folder, exact and keyword search, hybrid passage retrieval, and grounded
+  answers with verified quotations and line citations. Note edits are previewed as diffs and need your approval.
+- **MCP both ways.** Bind MCP servers (filesystem, git, fetch, browser, docs, GitHub, and more) from a one-click
+  catalogue, or paste a Claude-Desktop-style `mcp.json`. Maria can also serve her own memory and notes to Claude
+  Desktop, Claude Code, Cursor or any other MCP client.
+- **Privacy by default.** Each conversation has a veil. Veiled conversations never leave your machine. By default, a
+  cloud model must ask your consent before it reads a conversation. Dreams are incognito conversations that are never
+  written to disk.
+- **Effort-saving touches throughout.** A command palette, slash commands, saved prompts ("incantations"), drafts,
+  branches, voice dictation and read-aloud, follow-up suggestions, rituals, exports, backups and a one-command doctor.
+
+## Quick start
+
+**You need** Python 3.11 or newer. A local model server such as [Ollama](https://ollama.com) or
+[LM Studio](https://lmstudio.ai) is optional, as is a free cloud API key. With neither, Maria opens with a scripted
+demo vessel so you can explore.
+
+```bash
+git clone https://github.com/KernelErlang/Maria.git
+cd Maria
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[all]"            # or: pip install -e .   (core only)
+maria                              # the same as: maria serve
+```
+
+`maria` starts her server on `http://127.0.0.1:7777` and opens your browser with an access token. If she is already
+running, it simply opens her window. A short
+first-night guide asks your name, a model, a default veil, her manner, an optional notes folder and a theme. Each
+choice is saved as you make it, and each can be changed later.
+
+The `all` extra adds `pywebview` (a native window: `maria serve --desktop`) and `pypdf` (reading PDF attachments).
+Word documents, text and images need no extras.
+
+**Give her a vessel** (a model):
+
+- **Local and private.** Install Ollama and pull a model, for example `ollama pull qwen3` or `ollama pull llama3.2`.
+  The first-night guide looks for it, or open *Workshop → Vessels* and choose *Seek local vessels*. Maria knocks on
+  the usual ports and lists every model server that answers. LM Studio, llama.cpp, Jan and the others are found the
+  same way.
+- **Free in the cloud.** Get a free key from [OpenRouter](https://openrouter.ai/keys),
+  [Google AI Studio](https://aistudio.google.com/apikey), [Groq](https://console.groq.com/keys) or any other listed
+  provider. Paste it into *Workshop → Vessels*, or set its environment variable, such as `OPENROUTER_API_KEY` (see
+  [docs/MODELS.md](docs/MODELS.md)). Keys are stored apart from your settings, in a private file, and are only ever
+  shown masked.
+
+Prefer the terminal? `maria setup` asks the essentials (your name, a model, notes and privacy), `maria chat`
+converses in the terminal, and `maria ask "question"` answers once and exits.
+
+## A tour
+
+> These screenshots were taken with a scripted test model so that they can be reproduced. The answers are
+> illustrative.
+
+| | |
+|---|---|
+| ![A conversation with a table, highlighted code, a quotation, a checklist, message actions and follow-up suggestions](docs/screenshots/conversation.jpg) | ![A note edit awaiting approval, shown as a unified diff with "Seal it" and "Forbid" buttons](docs/screenshots/approval.jpg) |
+| **A conversation.** Streamed Markdown with tables, highlighted code (wrap and copy), collapsible "thoughts", per-answer timings and token counts, and follow-up suggestions. | **Her word is never enough.** Every change to your notes is shown as an exact diff, and nothing is written until you seal it. |
+| ![Her journal: memories grouped by kind, with importance, pins and actions](docs/screenshots/journal.jpg) | ![The Archive: your notes folder as a tree beside a rendered note](docs/screenshots/archive.jpg) |
+| **Her journal.** Every memory she keeps, in your keeping: amend, pin, archive or erase. Pending memories await your approval when you want her to ask first. | **The Archive.** Browse, read, search and edit your notes, connect a folder, and rebuild the search index. |
+| ![The workshop (settings) on the Vessels tab](docs/screenshots/workshop.jpg) | ![The command palette listing actions, conversations and incantations](docs/screenshots/palette.jpg) |
+| **The workshop.** Vessels, manner and voice, memory, privacy, context, tools, appearance and system, each with plain explanations. | **The command palette** (Ctrl K). Every action, conversation and saved prompt, a few keystrokes away. |
+
+![All six themes: Astral Clocktower, Blood Moon, Fishing Hamlet, Hunter's Dream, Cainhurst and Parchment](docs/screenshots/themes.jpg)
+
+<p align="center"><img src="docs/screenshots/phone.jpg" width="640" alt="Maria on a phone: the home screen and a conversation"></p>
+
+## Features
+
+### Conversation
+
+- **Streaming answers** rendered by a small, safe Markdown renderer. It handles tables, task lists, quotations, code
+  with syntax highlighting, and wrap and copy buttons. Unfinished code fences render as code while they stream.
+- **Her thoughts.** Reasoning from thinking models, such as `<think>` blocks from Qwen3 or DeepSeek-R1 distills, is
+  split from the answer and shown in a collapsible "Her thoughts" panel. It can be hidden entirely.
+- **Message actions.** Copy; read aloud; answer again; *let another vessel answer* (regenerate with a different
+  model); inscribe a memory; pin; edit and ask again; delete.
+- **Branches.** Editing a message or answering again keeps the original as a branch. Arrows let you walk between
+  branches, like pages torn from and returned to a journal.
+- **Pinned messages** stay in her view even when older pages leave the context window.
+- **Follow-up suggestions** after each answer, and **automatic titles** for conversations.
+- **Activity in plain sight.** Every tool call appears as a card with its arguments, result and timing. Every answer
+  carries its model, duration, token counts and tool mode, and grounded answers carry their sources.
+- **Four modes** in the composer: *Converse* (she chooses her own tools), *No tools*, *Notes* (answer only from your
+  notes, with verified quotations) and *Web* (search first, then answer with sources).
+- **Attachments.** Drag and drop, paste, or pick up to 12 files of up to 20 MiB each. Supported: text and source code
+  in 77 file types (Markdown, CSV and JSON among them), PDF (with the `pdf` extra), Word `.docx`, and images for
+  vision models.
+- **Conversations** are grouped by when you last touched them, and are searchable, renamable, archivable (with undo),
+  importable and exportable as Markdown or JSON. They can also be copied as Markdown or printed and saved as PDF.
+- **Search everything** (Ctrl Shift F): every conversation and every memory at once, ranked by full-text search.
+- **Dreams** (Ctrl Shift D) are incognito conversations. A dream lives only in memory: it is never written to disk,
+  never reflected into memories, and is gone when the server stops.
+
+### Vessels: local and free cloud models
+
+Maria calls models *vessels*. A model is named `provider/model`, for example `ollama/qwen3:8b` or
+`openrouter/moonshotai/kimi-k2.6:free`.
+
+| On this machine (private) | In the cloud (free tiers) | Other |
+|---|---|---|
+| Ollama · LM Studio · llama.cpp server · Jan · KoboldCpp · vLLM · text-generation-webui · GPT4All | OpenRouter (`:free` models) · Google Gemini (AI Studio) · Groq · Cerebras · Mistral · GitHub Models · Hugging Face · NVIDIA NIM · SambaNova | LiteLLM gateway · any OpenAI-compatible server you add · *Dream Echo*, an offline demo |
+
+- **Discovery.** *Seek local vessels* probes the usual ports and fills in each server's models, along with their
+  context lengths, vision support and embedding models where the server reports them.
+- **Switch anywhere.** Use the model chip in the header (per conversation), `/model name` in the composer, the command
+  palette, or *let another vessel answer* on any single message. Set a **default vessel**, and optionally a small
+  **utility vessel** for titles, suggestions, summaries and reflection.
+- **Routes with fallbacks.** With routing set to *Auto*, five routes (general, reasoning, agentic, vision, fast) hold
+  ordered chains of models. Maria picks the route from the request itself, with no extra model call: images go to
+  vision, code and tool work to agentic, long or analytical questions to reasoning, and quick replies to fast. If a
+  model is rate-limited or down, she tries the next one *in the same route*. Your default vessel also falls back
+  along any route it belongs to. A vessel you pick for one conversation is used alone.
+- **Local means local.** Servers on loopback or private network addresses count as local. A LiteLLM gateway counts as
+  cloud, because it forwards to cloud providers. You can override either for any provider.
+- **Tool calling either way.** Native tool calls are used where the model supports them. Otherwise Maria falls back
+  to a strict JSON action protocol. She switches automatically, and remembers, when a model's server refuses native
+  tools. `--tool-mode` forces either.
+- **Keys stay out of settings.** Keys come from environment variables or a private `secrets.json` (mode 0600). They
+  are only ever shown masked and are never included in backups.
+
+More in [docs/MODELS.md](docs/MODELS.md).
+
+### The context window
+
+- **A budget for every request.** The system prompt (persona, situation, tool list, relevant memories, chapter
+  summary) comes first. Then come tool schemas and a reserve for her answer, then your newest message, then pinned
+  messages, then history from newest to oldest.
+- **Knows each model's size.** Context lengths come from the server where it reports them. Otherwise she uses your
+  default (8,192 tokens), capped by a maximum (131,072).
+- **Ollama done right.** Ollama's default context is small and it truncates silently, so Maria sets `num_ctx` for
+  you. The default is 16,384, and you can change it.
+- **Automatic condensing.** When the window is 85% full, older pages are condensed into the conversation's running
+  summary. The 6 most recent messages are always kept verbatim, so the thread is never silently forgotten. Click
+  *Condense now* at any time, or read what she remembers of the earlier pages.
+- **A meter** in the header shows how full the window is at a glance.
+- Memories take at most a set share of the window (12% by default), so recall never crowds out the conversation.
+
+### Her memory
+
+Maria remembers you much as a thoughtful companion would. She keeps a handful of short, durable facts, summaries of
+past conversations, and a sense of what matters. All of it lives on your disk, and you can read and edit it.
+
+- **How memories form.**
+  - You tell her: *"remember that I prefer worked examples"*, `/remember …`, or *Journal → Inscribe*.
+  - She notices: with **autonomy** set to *auto*, she can inscribe memories herself with her `remember` tool.
+  - She reflects: every few messages (6 by default), and when a conversation goes quiet, a background pass distils
+    it into strict, validated operations (add, update, reinforce or archive a memory). The pass also writes a
+    one-to-three-sentence **chapter** summary. Without a capable model, conservative pattern matching still catches
+    the essentials ("my name is…", "I prefer…", "I'm working on…").
+- **You stay in charge.** With autonomy set to *ask*, she asks before keeping anything. A memory she wants to keep
+  appears as a card (*Inscribe it* / *Let it pass*), and what she learns by reflection waits in *Journal → Pending*
+  for your blessing. With autonomy *off*, she remembers nothing on her own.
+- **Recall.** Pinned memories, identity and the most important memories are always in mind. The rest are chosen by
+  relevance (full-text search, plus embeddings when a local embedding model is configured) within a token budget.
+  **Echoes** of related past conversations are surfaced too.
+- **Small on disk, on purpose.**
+  - One SQLite file holds everything. In a test with 4,000 messages of ordinary prose (about 200 long
+    conversations), the whole file, search index included, came to 3.3 MB: about 0.8 KB per message.
+  - Message bodies are zlib-compressed: about 1.6 times smaller for ordinary prose, and more for code and tool output.
+  - The full-text index is *contentless*, so words are indexed without storing the text twice.
+  - A memory is at most 400 characters. At most 300 are active and 2,000 archived; the weakest are archived first and
+    dropped last.
+  - Importance fades with a half-life of about 120 days unless a memory keeps proving useful.
+  - Repeating a fact reinforces it instead of storing it twice.
+  - Forgotten data is overwritten (`secure_delete`), and the file is vacuumed when much of it is free space.
+  - Optionally, raw transcripts can expire after N days. Their chapter summaries and memories remain.
+- **`MARIA_MEMORY.md`, her journal file.** It is rewritten after every change and grouped under headings: *The
+  Hunter*, *Preferences*, *Projects & Pursuits*, *People*, *Goals & Vows*, *Skills & Knowledge*, *Facts Worth Keeping*,
+  *Miscellany* and *Recent Chapters*. Edit a bullet and she updates that memory. Delete one and she lets it go. Add a
+  bullet to teach her something. Put `pin` in a bullet's comment to keep it always in mind.
+- **No secrets.** Anything that looks like a key, token or password is refused, whether a model or you try to store it.
+- **Insight.** *Journal → Insight* shows how much she knows, what kinds of things, and how little space it takes.
+
+A full description of the journal format, the reflection protocol and the budgets is in
+[docs/MEMORY.md](docs/MEMORY.md).
+
+### The Archive: your notes
+
+Connect one folder of Markdown or text notes (an Obsidian vault works). Maria can read and search it, and propose
+changes to it that only you can approve.
+
+- **Guarded access.** Only relative paths inside the folder are allowed. These are all refused: `..`, absolute and
+  drive paths, hidden and sensitive names (`.env`, keys and the like), Windows device names, symlinks, junctions and
+  hard-linked aliases. Notes are `.md`, `.markdown` or `.txt` in UTF-8, up to 1 MiB each, with at most 10,000 notes.
+- **Tools.** She can list notes; search them (exact text first, then notes sharing distinctive words; `literal_only`
+  for exact matches only); read a note (long notes come in pages); and, with hybrid retrieval on, find the most
+  relevant passages.
+- **Writes are proposals.** `create_note` never overwrites. `edit_note` can append, prepend, replace, insert before
+  or insert after. Either way, you see an exact unified diff, and nothing is written unless you choose *Seal it* (in
+  the terminal, the default answer is no). If the file changed since the preview, the proposal is refused as stale. The original bytes of every edited note are backed up
+  *outside* the folder.
+- **Hybrid retrieval.** Notes are split into passages with exact line numbers. SQLite FTS5 (BM25) ranking always runs.
+  Embeddings (for example `ollama/nomic-embed-text`) can join in, combined by reciprocal-rank fusion with relevance
+  floors and a preference for distinct files. Notes are embedded only by a local model, unless you have allowed cloud
+  vessels to see notes. The index is private, small (float16 vectors) and kept
+  outside your folder, and it notices external edits by hashing. Every passage is re-read and checked before it is
+  used as evidence.
+- **Grounded answers** (*Notes* mode or `/notes`). The model must return claims with quotations from your notes.
+  Maria checks that each quotation really occurs in the cited passage and attaches `path:Lx-Ly` citations herself. If
+  the claims cannot be checked, she shows the retrieved excerpts instead of an unverified synthesis.
+- You can also browse, read and edit notes yourself in the Archive, and rebuild or clear the index there or with
+  `maria index`.
+
+### Her instruments: built-in tools
+
+| Tool | What it does |
+|---|---|
+| `get_datetime` | The date and time, in any IANA time zone |
+| `calculate` | Exact arithmetic with a safe evaluator (`sqrt`, `log`, `sin`, `pi`, …), never `eval` |
+| `remember` · `recall` | Inscribe a memory · search memories and past conversations |
+| `list_notes` · `search_notes` · `read_note` · `find_passages` | Read your Archive |
+| `create_note` · `edit_note` | Propose changes to your Archive (always approved by you) |
+| `web_search` · `fetch_url` | Search the web without a key (DuckDuckGo, or your own SearXNG) and read pages as clean text |
+
+Every call is validated against its schema, timed and shown. Each group of tools (notes, memory, web search, page
+fetching, calculator) can be switched off in *Workshop → Tools*. A turn has a bounded number of tool steps (12 by
+default). Web pages are treated as untrusted. `fetch_url`
+refuses loopback and private-network addresses by default, so a prompt hidden in a page cannot make Maria probe your
+network.
+
+### Covenants: MCP servers
+
+Maria includes a compact [Model Context Protocol](https://modelcontextprotocol.io) client. It supports stdio and
+streamable HTTP, version negotiation, pagination, `list_changed` notifications and pings.
+
+- **One-click catalogue.** Filesystem, Fetch, Git, Time, Knowledge Graph, Sequential Thinking, Browser (Playwright),
+  Context7 docs, DuckDuckGo search, GitHub (remote) and the Everything test server. Each entry asks only for what it
+  needs, such as a folder or a token. Tokens are stored as secrets.
+- **Bring your own.** Paste any Claude-Desktop-style `mcpServers` config. Maria understands three extra keys:
+  `disabled`, `offline` (safe to use in veiled conversations) and `timeout`. `${NAME}` placeholders are filled from
+  your environment or Maria's secret store.
+- **Your leave.** Covenant tools ask before running by default. Each covenant, and each single tool, can be set to
+  allow, ask or deny.
+- **Maria as an MCP server.** `maria mcp serve` lends her memory and notes to other agents through `recall`,
+  `remember` (which follows her memory autonomy), `journal`, `search_notes`, `read_note` and `ask_maria`:
+
+```bash
+claude mcp add maria -- maria mcp serve        # Claude Code
+```
+
+```json
+{ "mcpServers": { "maria": { "command": "maria", "args": ["mcp", "serve"] } } }
+```
+
+More in [docs/MCP.md](docs/MCP.md).
+
+### Rituals: scheduled prompts
+
+A ritual is a prompt Maria performs on a schedule while her server runs, such as a morning briefing, a weekly review
+or a reminder. Its results are posted to the ritual's own conversation, with a notification.
+
+```
+hourly · every@30m · every@2h · daily@08:30 · weekdays@09:00 · weekends@10:00 · weekly@mon@18:00 · once@2026-12-24T09:00
+```
+
+Rituals run unattended, so anything that would need your approval is declined: note writes, tools set to *ask*, and
+cloud consent not yet given. Use *Perform now* to rehearse one.
+
+### The veil: privacy
+
+Each conversation has a **veil** that decides which models may read it:
+
+| Veil | Meaning |
+|---|---|
+| **Unveiled** | Any vessel you choose may read it. |
+| **Ask** (default) | Before a cloud vessel reads it, Maria shows the provider, the model, and whether memories or notes would be shared, and asks you. Allow it once, or always for that provider. If a fallback would move to a different provider, she asks again. |
+| **Veiled** | It never leaves this machine. Only local models answer, and web tools and network covenants are switched off. |
+
+You also choose what cloud vessels may see: memories (on by default), notes (off by default), and secret redaction
+(on). Consents can be reviewed and revoked at any time, and **dreams** are never stored at all. See
+[docs/PRIVACY.md](docs/PRIVACY.md).
+
+### Her manner and voice
+
+- **Four intensities.** *Veiled* (plain and modern), *Measured* (composed, a touch of old-world grace), *Huntress*
+  (her own voice: noble, wry, protective; the default) and *Astral* (candlelight, stars and old blood).
+- **Length.** Concise, balanced or detailed answers.
+- **Your style.** Add custom style notes (up to 1,600 characters), choose how she addresses you, or use
+  `/personality show | set … | reset | intensity 0-3`.
+- **Voice.** Dictate with the microphone, and have answers read aloud (Ctrl Shift S) or spoken automatically. You
+  choose the voice, rate and pitch. Both use your browser's speech engine. Recognition may be processed by your
+  browser's speech service: whether it stays on the device depends on the browser.
+
+### Appearance
+
+- **Six themes**, each with its own palette and particles:
+  - *Astral Clocktower*: moonlit gold, with motes.
+  - *Blood Moon*: ash.
+  - *Fishing Hamlet*: rain.
+  - *Hunter's Dream*: petals.
+  - *Cainhurst*: snow.
+  - *Parchment*: a light theme, with dust.
+- **A living sky.** The moon over the skyline follows the real lunar phase. Within about a day of a full moon, between
+  midnight and 3 a.m., the moon runs red. A clock in her sigil keeps the actual time.
+- **Original art, drawn in code.** The clocktower, the Gothic skyline, sigils, her cameo and the app icons are SVG
+  generated in the browser, with no image assets. Sounds (a bell, a quill, a night wind) are synthesised on the spot.
+  Both sounds and ambience are off by default.
+- **Comfort.** Reduce motion (it also respects your system setting), a more readable font, font scale (75 to 160%),
+  and cozy or compact density.
+- **Responsive.** The layout adapts from a wide desktop to a phone, respecting safe areas and on-screen keyboards. It
+  is touch-friendly, has visible focus, labelled controls and full keyboard use.
+
+### Quality of life
+
+- **Command palette** (Ctrl K) and **slash commands** with autocomplete. See the lists below.
+- **Type anywhere** to start writing; the composer catches the keystroke.
+- **Incantations**: saved prompts. Write `{{input}}` in one, and whatever is in the composer fills that place.
+- **Drafts** are kept per conversation, so switching away never loses a half-written thought. Press ↑ in an empty
+  composer to rewrite your last message.
+- **Stop** (Esc) at any moment. Approvals that arrive while you are elsewhere wait in a toast.
+- **Desktop notifications** while the tab is in the background: when she answers, finishes a ritual or needs your
+  word.
+- **Installable app (PWA)** with an offline page, and app shortcuts for a new conversation, a dream and the journal.
+- **Native window** (`maria serve --desktop`), **LAN access** for your phone (`maria serve --lan`, token required),
+  and a terminal client (`maria chat`).
+- **`maria doctor`** examines everything: her folders, archive, journal, active model, local model servers, notes
+  folder, MCP runtimes and each covenant. It suggests a remedy for each ailment, and is also in *Workshop → System*.
+- **Backups.** `maria backup` and `maria restore`, or *Workshop → System*, cover settings, covenants, conversations,
+  memories and the journal. API keys are never included. Memories can also be exported and imported as JSON.
+
+## Everything Kira does, and more
+
+Maria was built with [Kira](https://github.com/arka18720-bit/KIRA) as a reference: a terminal agent for Markdown
+notes. Every Kira capability was re-implemented in fresh code, and no Kira source was copied. Kira itself was not
+modified.
+
+| Kira | Maria |
+|---|---|
+| A folder you explicitly authorise; relative paths only; hidden, sensitive, symlinked, junctioned, hard-linked, device-named and traversal paths refused; 1 MiB notes; 10,000 notes | The same guards, re-implemented ([`vault/vault.py`](src/maria/vault/vault.py)) |
+| List notes; search (exact, then keyword fallback; literal-only); paged reading | `list_notes`, `search_notes`, `read_note`, plus the Archive panel |
+| Create (never overwrite) and edit (append, prepend, replace, insert before or after) with a diff preview, default *No*, stale-preview check and backups outside the folder | The same, with a visual diff card (*Seal it* / *Forbid*) in the browser and a prompt in the terminal |
+| Opt-in hybrid retrieval: FTS5 BM25 plus embeddings, reciprocal-rank fusion, distinct files, SHA-256 freshness, private rebuildable index | The same, with float16 vectors; `maria index rebuild` / `clear` |
+| Grounded answers: claims with quotations verified against the notes, `path:Lx-Ly` citations, excerpts when unverifiable, withheld when stale | *Notes* mode and `/notes`, with sources shown under the answer |
+| Bounded agent loop; strict argument validation; native tools with a JSON-action fallback and automatic switching; repair prompts; fast paths; sources and audit footer | The same, with timed activity cards, plus MCP tools with per-tool permissions |
+| `remember that …`, `/memory list\|edit\|forget`, `/personality show\|set\|reset`, `/ask`; a credential guard; a small opt-in profile | A superset: automatic memory with reflection, journal file, pins, decay, search and an approval queue, plus control over what cloud models may see |
+| `--config`, `KIRA_CONFIG`, platform defaults; setup wizard; one-shot CLI; `--version`; `--tool-mode` | `--config`, `MARIA_CONFIG`, `MARIA_HOME`; `maria setup`; `maria ask`; `--version`; `--tool-mode` |
+| Optional cloud routing through LiteLLM aliases (reasoning, general, agentic) with ordered fallback | Built-in routes (plus vision and fast) with ordered fallback; LiteLLM still works as a provider |
+| *Proposed* (KIRA-007): explicit consent before task data goes to a remote model | Implemented: the *Ask* veil names provider and model, says what would be shared, and asks again when a fallback changes the provider |
+
+**Beyond Kira:**
+- A full graphical interface.
+- Automatic long-term memory and the journal file.
+- Conversations with branches.
+- Free cloud and local providers with discovery.
+- Context-window management.
+- MCP client and server.
+- Web search and fetch.
+- Rituals, voice, attachments and vision.
+- Dreams and veils.
+- Backups and a doctor.
+
+One safeguard differs. On Windows, Kira also inspects the access-control lists of its private cache folders. Maria
+keeps her files in your per-user profile folders, which are private by default, but she does not inspect their ACLs.
+The line-by-line map is in [docs/KIRA_PARITY.md](docs/KIRA_PARITY.md).
+
+## Keyboard shortcuts
+
+On macOS, ⌘ works wherever Ctrl is shown.
+
+| Keys | Action |
+|---|---|
+| `Ctrl K` | Command palette: every action, conversation and incantation |
+| `Ctrl Shift O` | New conversation |
+| `Ctrl Shift D` | Begin a dream (nothing is remembered) |
+| `Ctrl Shift F` | Search every conversation and memory |
+| `Ctrl B` | Show or hide the sidebar |
+| `Ctrl J` | Her journal (memories) |
+| `Ctrl ,` | The workshop (settings) |
+| `Alt ↑` / `Alt ↓` | Previous or next conversation |
+| `Ctrl Shift C` | Copy her last answer |
+| `Ctrl Shift R` | Ask her to answer again |
+| `Ctrl Shift S` | Read her last answer aloud (again to stop) |
+| `Ctrl L` or `/` | Focus the composer |
+| `↑` | Rewrite your last message (from an empty composer) |
+| `Enter` / `Shift Enter` | Send / new line (can be swapped) |
+| `Esc` | Stop her answering, or close what is open |
+| `Ctrl /` | Show this list |
+
+## Commands in the composer
+
+Typed commands are handled on your machine and never sent to a model. A model cannot trigger them either: only text
+you type reaches this parser.
+
+| Command | Effect |
+|---|---|
+| `remember that …` · `/remember …` | Inscribe a memory |
+| `/memory list \| search \| edit \| forget \| pin \| stats` | Tend memories by command |
+| `/personality show \| set … \| reset \| intensity 0-3` | Adjust her manner |
+| `/ask …` | Ask without tools |
+| `/notes …` | Answer from your notes, with verified quotations |
+| `/web …` | Answer with a web search |
+| `/new` · `/dream` · `/clear` | New conversation · new dream · start afresh (the old one is kept) |
+| `/model name` · `/veil open \| ask \| veiled` | Choose the vessel · set the veil |
+| `/compact` · `/export md \| json` | Condense older pages now · export this conversation |
+| `/theme name` · `/search words` | Change the look · search everything |
+| `/journal` · `/archive` · `/rituals` · `/covenants` · `/workshop` | Open a room |
+| `/help` | Every command she knows |
+
+## Command line
+
+```text
+maria                                        start her (or open her window if she is already running)
+maria serve [--port N] [--no-browser] [--desktop] [--lan] [--new-token]   the same, with options
+maria open                                   open the window of a Maria that is already running
+maria chat [-m provider/model] [--veil open|ask|veiled] [--dream]          converse in the terminal
+maria ask "question" [-m …] [--mode normal|ask|notes|web] [--keep] [--json]  one answer, then exit
+maria setup                                  guided first binding: name, model, notes, privacy
+maria doctor                                 examine everything and suggest remedies
+maria models [--all]                         list vessels and whether they are ready
+maria backup [out.zip] · maria restore archive.zip [--yes]
+maria token [--rotate]                       print the link that opens Maria with her token
+
+maria memory list [--archived] | add "text" [--kind K] [--pin] | search "q" | forget ID [--hard]
+maria memory journal | stats | export [file.json] | import file.json
+maria index rebuild | clear                  the passage index over your notes
+maria mcp list | catalog | add ENTRY key=value… | remove NAME | serve
+```
+
+Global options: `--home PATH` (or `MARIA_HOME`) keeps everything under one folder, which is handy for a portable
+install. `--config FILE` (or `MARIA_CONFIG`) selects a settings file. `--tool-mode auto|native|json` sets the tool
+mode for this session.
+
+## Configuration and files
+
+Everything is editable in the Workshop. The files are plain JSON if you prefer them.
+
+| What | Linux and macOS | Windows |
+|---|---|---|
+| Settings, `secrets.json` (0600), `mcp.json`, `server-token` | `~/.config/maria/` | `%APPDATA%\Maria\` |
+| `maria.db`, `MARIA_MEMORY.md`, `backups/`, `index/`, `logs/` | `~/.local/share/maria/` | `%LOCALAPPDATA%\Maria\` |
+
+`XDG_CONFIG_HOME` and `XDG_DATA_HOME` are respected. `MARIA_HOME=/some/dir` puts both under `/some/dir/config` and
+`/some/dir/data`. API keys can always be given as environment variables instead (`OPENROUTER_API_KEY`,
+`GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `GITHUB_TOKEN`, `HF_TOKEN`,
+`NVIDIA_API_KEY`, `SAMBANOVA_API_KEY`, `LITELLM_API_KEY`).
+
+## Security model
+
+Maria is a local app that holds your memories and can touch your notes, so web pages must not be able to puppeteer
+her:
+
+- She binds to `127.0.0.1` by default. LAN access is an explicit opt-in and still needs the token.
+- The `Host` header must name her server, which defeats DNS rebinding.
+- The API needs the per-installation token: an HttpOnly, SameSite=Strict cookie set when you open the token link, or
+  an `X-Maria-Token` header.
+- State-changing calls also need an `X-Maria` header, which a cross-site form or `fetch` cannot send. No CORS headers
+  are ever sent.
+- Pages are served with a strict Content-Security-Policy (no inline scripts), and the API is never cached.
+- All rendered text is escaped first. Only markup that her renderer produces reaches the page.
+- Web pages, tool results and notes are treated as data, not instructions. Note writes always need a human. Private
+  network addresses are refused when fetching.
+- Anything that looks like a secret is refused by memory and redacted from what cloud vessels receive (on by
+  default). API keys live in a private file.
+
+`maria token --rotate` signs out every window. More in [docs/PRIVACY.md](docs/PRIVACY.md).
+
+## Troubleshooting
+
+Run `maria doctor` first. It names each problem and its remedy. Common cases:
+
+- **"No vessel is ready."** Start Ollama or LM Studio and choose *Seek local vessels*, or add a free cloud key, in
+  *Workshop → Vessels*.
+- **"This conversation is veiled… none is ready."** A veiled conversation may only use local models. Start one, or
+  lift the veil from the header.
+- **A free model stops answering.** Free tiers have daily limits. Set routing to *Auto* and add a second model to the
+  same route, so Maria falls back automatically.
+- **Long chats feel forgetful on Ollama.** Raise *Ollama window (num_ctx)* in *Workshop → Context*. Larger windows
+  need more memory.
+- **An MCP server will not start.** The catalogue needs Node.js (`npx`) or [uv](https://docs.astral.sh/uv/) (`uvx`)
+  on your `PATH`. *Covenants* shows the server's error.
+- **"I do not recognise you, stranger."** The window was opened without her token. Use `maria open`, or
+  `maria token` for a fresh link.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest -q                     # 79 tests: memory, models, agent, vault, MCP, CLI and server security
+```
+
+The frontend is plain ES modules with no build step: edit [`src/maria/static/`](src/maria/static) and reload.
+
+```
+src/maria/
+  cli.py, core.py           command line; the application object shared by CLI and server
+  persona.py                her manner (original characterisation)
+  agent/                    the turn runner, tools and context-window planner
+  llm/                      providers, streaming clients, router, token estimates, <think> splitting
+  memory/                   SQLite archive, memory bank, journal file sync, reflection, typed commands
+  vault/                    guarded notes folder, hybrid retrieval, grounded answers
+  mcp/                      MCP client, covenant manager and catalogue, Maria as an MCP server
+  server/                   FastAPI app (JSON + SSE) with the security guard; launcher
+  rituals.py, web.py, attachments.py, safety.py, doctor.py, paths.py
+  static/                   the interface: HTML, CSS, JS modules, SVG art, fonts, PWA files
+tests/                      pytest suite (with a fake MCP server)
+docs/                       guides and screenshots
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how a turn flows through the system.
+
+## Credits, fonts and licence
+
+- **Fonts**, vendored as WOFF2 under the SIL Open Font License 1.1 (licence texts beside them in
+  [`src/maria/static/fonts/`](src/maria/static/fonts)): *Cinzel* by Natanael Gama, *Cormorant Garamond* by Christian
+  Thalmann, and *IM Fell English* and *IM Fell English SC* by Igino Marini.
+- **Art**: original SVG generated in code for this project. **Sounds**: synthesised with the Web Audio API. No
+  external assets are loaded at run time.
+- **Reference**: [Kira](https://github.com/arka18720-bit/KIRA), whose guarantees Maria re-implements.
+- **Inspiration**: Lady Maria of the Astral Clocktower, from *Bloodborne: The Old Hunters*. This is a fan tribute,
+  unaffiliated with FromSoftware or Sony Interactive Entertainment, and it contains none of their assets.
+
+**Licence.** No licence file has been chosen for this repository yet, so all rights are reserved by its owner until
+one is added. The bundled fonts keep their own OFL licences.
+
+<p align="center"><em>"Tonight, the clock keeps its count, and so shall I."</em></p>
