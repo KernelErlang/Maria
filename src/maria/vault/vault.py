@@ -140,7 +140,10 @@ class Vault:
             raise VaultError("The notes folder does not exist or cannot be opened.") from exc
         if _is_link(info) or not stat.S_ISDIR(info.st_mode):
             raise VaultError("The notes folder must be a real directory, not a link.")
-        if any(blocked_name(part) for part in self.root.parts[1:]):
+        # The folder itself may not have a hidden or sensitive name (".ssh", "secrets"), and no folder above it may be
+        # hidden (".config"). Ordinary names above it are fine: macOS keeps /tmp and /var under /private, and many
+        # people keep notes in a folder called "Private".
+        if blocked_name(self.root.name) or any(part.startswith(".") for part in self.root.parts[1:-1]):
             raise VaultError("Hidden or sensitive folders cannot be authorised.")
         if self.backup_dir == self.root or self.root in self.backup_dir.parents:
             raise VaultError("Backups must live outside the notes folder.")

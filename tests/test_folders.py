@@ -184,3 +184,13 @@ def test_the_archive_api_follows_each_folders_grant(make_app, folders):
                             headers=headers)
         assert saved.status_code == 200 and (notes / "Plan.md").read_text() == "# Plan\nRevised.\n"
         assert json.loads(json.dumps(tree))["single"] is False
+
+
+def test_only_hidden_or_sensitive_folders_are_refused_not_ordinary_parents(tmp_path):
+    for folder in (tmp_path / "Private" / "Notes", tmp_path / "secrets" / "Journal"):   # e.g. macOS's /private/tmp
+        folder.mkdir(parents=True)
+        assert Vault(folder, tmp_path / "backups").root == folder
+    for refused in (tmp_path / ".config" / "Notes", tmp_path / "Work" / "secrets", tmp_path / ".hidden"):
+        refused.mkdir(parents=True)
+        with pytest.raises(VaultError, match="Hidden or sensitive"):
+            Vault(refused, tmp_path / "backups")
