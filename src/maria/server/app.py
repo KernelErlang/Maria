@@ -778,20 +778,39 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
     def need_vault():
         vault = maria.vault
         if vault is None:
-            fail(400, maria.vault_error or "No notes folder is connected. Choose one in Workshop → Archive.")
+            fail(400, maria.vault_error or "No folder is granted. Grant one in the Archive (Folders).")
         return vault
+
+    def grant_status() -> list[dict]:
+        """Every folder the user granted, as settings hold it, with what became of it."""
+        from maria.config import _same_path
+        vault = maria.vault
+        loaded = vault.vaults if vault else []
+        out = []
+        for grant in maria.settings.vault.folders:
+            folder = next((v for v in loaded if _same_path(str(v.root), grant.path)), None)
+            problem = next((p["error"] for p in maria.folder_problems if p["path"] == grant.path), "")
+            out.append({"path": grant.path, "access": grant.access, "label": grant.label,
+                        "name": folder.label if folder else (grant.label or ""), "ok": folder is not None,
+                        "writable": bool(folder and folder.writable),
+                        "disk_writable": bool(folder and folder.disk_writable), "error": problem})
+        return out
 
     @api.get("/api/notes/tree")
     async def notes_tree():
         vault = maria.vault
         if vault is None:
-            return {"connected": False, "error": maria.vault_error, "tree": []}
+            return {"connected": False, "error": maria.vault_error, "tree": [], "folders": [],
+                    "problems": maria.folder_problems, "grants": grant_status()}
         tree = await asyncio.to_thread(vault.tree)
-        return {"connected": True, "root": str(vault.root), "tree": tree, "listing": vault.last_listing}
+        return {"connected": True, "root": str(vault.root), "tree": tree, "listing": vault.last_listing,
+                "single": vault.single, "folders": vault.folders(), "writable": vault.writable,
+                "problems": maria.folder_problems, "grants": grant_status()}
 
     @api.get("/api/notes/read")
     async def notes_read(path: str):
-        return need_vault().read(path)
+        vault = need_vault()
+        return {**vault.read(path), **vault.access_of(path)}
 
     @api.get("/api/notes/search")
     async def notes_search(q: str):
@@ -805,6 +824,9 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
         path, content = str(body.get("path", "")), body.get("content")
         if not isinstance(content, str):
             fail(400, "Content must be text.")
+        access = vault.access_of(path)
+        if not access["writable"]:
+            fail(403, access["note"])               # a read-only folder is never written, from any door
         try:
             proposal = vault.propose_edit(path, "rewrite", content)
         except VaultError as exc:
@@ -819,7 +841,7 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
     async def rebuild_index():
         index = maria.note_index()
         if index is None:
-            fail(400, maria.vault_error or "No notes folder is connected.")
+            fail(400, maria.vault_error or "No folder is granted.")
         result = await index.rebuild()
         return {**result, "notice": maria.index_notice} if maria.index_notice else result
 
@@ -827,7 +849,7 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
     async def clear_index():
         index = maria.note_index()
         if index is None:
-            fail(400, "No notes folder is connected.")
+            fail(400, "No folder is granted.")
         index.clear()
         return {"ok": True}
 

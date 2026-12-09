@@ -26,7 +26,7 @@ How a turn flows, how storage is laid out and how the server is guarded are desc
 | `llm/router.py` | Model references, routes, fallbacks, discovery, availability | Which vessel answers |
 | `llm/providers.py` | Provider presets (local and free cloud) | A new provider |
 | `memory/` | `store.py` (SQLite), `bank.py` (the one door to memory), `journal.py`, `reflect.py`, `commands.py` | Memory behaviour |
-| `vault/` | `vault.py` (guarded notes), `retrieval.py` (passage index), `grounding.py` (verified quotations) | Notes and grounded answers |
+| `vault/` | `vault.py` (one guarded folder and its access level), `library.py` (every granted folder, routed by label), `retrieval.py` (passage index), `grounding.py` (verified quotations) | Notes, folder grants and grounded answers |
 | `mcp/` | `client.py`, `manager.py`, `catalog.py`, `server.py` (Maria as an MCP server) | Covenants |
 | `server/app.py` | FastAPI app, the `Guard` middleware, every API route | A new endpoint |
 | `server/launch.py` | Token, port, browser or desktop window, `rest` hook, `stop_running` | Starting and stopping |
@@ -60,7 +60,7 @@ Plain ES modules, no build step. `index.html` has no inline script (strict CSP).
 | Conversations | `/api/conversations…` (list, create, read, edit, delete, branch, compact, reflect, export, import), `/api/messages/{id}`, `/api/search` |
 | Answers | `POST /api/chat` returns a run id; `GET /api/runs/{id}/events` (SSE); `POST /api/runs/{id}/cancel`; `/api/approvals…` |
 | Memory | `/api/memories…`, `/api/memory/journal`, `/api/memory/export`, `/api/memory/import`, `/api/memory/maintenance` |
-| Notes | `/api/notes/tree`, `/read`, `/search`, `/save`, `/index/rebuild`, `DELETE /api/notes/index` |
+| Notes | `/api/notes/tree` (with each grant's status), `/read` (with the note's access), `/search`, `/save` (403 in a read-only folder), `/index/rebuild`, `DELETE /api/notes/index` |
 | Other | `/api/attachments…`, `/api/prompts…`, `/api/rituals…`, `/api/mcp…`, `/api/privacy/consents`, `GET /api/backup` |
 
 ## Run events (`/api/runs/{id}/events`)

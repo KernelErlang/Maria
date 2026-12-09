@@ -20,13 +20,14 @@ status: active
 | Server and CLI | Implemented | Unit tests (`test_server`), manual runs of `maria serve` and `maria stop` |
 | Gothic interface | Implemented | Browser checks with Playwright and scripted models; screenshots in `docs/screenshots/` |
 | Dividing the hunt | Implemented | Unit tests (`test_divide`, one server test); browser check of the Divide mode, the live and saved card, the Workshop section and tier suggestions |
+| Folder grants (read only / read and write) | Implemented | Unit tests (`test_folders`, with a check that the tests fail when the guard is removed); browser check of the Archive (tree badges, read-only note, granting, refusing, switching access); `maria folders` run in a sandbox |
 | Private folders | Implemented | POSIX: unit tests and real runs. Windows: the access-list logic is unit-tested on raw security descriptors; **the Windows API calls have never run on Windows** |
 | *Let her rest* and `maria stop` | Implemented | Server test; real server stopped by `maria stop` and from the window (Playwright) |
 | `install.sh` (Linux) | Implemented | Run in a sandboxed home: from a folder, from an archive URL, piped into `sh`, re-run to update, uninstall; shellcheck clean; safety tests (`test_installers`) |
 | `install.sh` (macOS branch: `Maria.app`, icon) | Implemented | **Not run**: no macOS machine was available |
 | `install.ps1`, `Install Maria.bat` | Implemented | **Not run**: PowerShell was not available. Reviewed by hand; ASCII and CRLF checked by tests |
 
-The suite has 111 tests and needs no network or model. Last full run: all passed (Linux, Python 3.13).
+The suite has 123 tests and needs no network or model. Last full run: all passed (Linux, Python 3.13).
 
 ## Known limits
 

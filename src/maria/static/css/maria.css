@@ -952,3 +952,10 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 
 /* She rests: the server was stopped from the window */
 body.resting #composer { opacity: .45; pointer-events: none; filter: grayscale(.4); }
+
+/* granted folders (the Archive) */
+.grant-row { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--bg-1) 80%, transparent); }
+.grant-row .seg { flex: none; }
+.grant-add { margin-top: .9rem; padding-top: .8rem; border-top: 1px dashed var(--line); }
+.tree-item.tree-grant { font-family: var(--font-display); letter-spacing: .04em; }
+.tree-item .badge { margin-left: auto; font-size: .66rem; }

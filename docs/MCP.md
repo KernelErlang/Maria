@@ -110,7 +110,7 @@ entered through the catalogue are stored there, in the private `secrets.json`, n
 | `remember` | Store one durable fact (`text`, optional `kind`). Follows her memory autonomy: inscribed with *Auto*, left pending for your blessing with *Ask*, refused with *Off*. |
 | `journal` | Her whole memory journal, as Markdown |
 | `ask_maria` | A full answer from Maria, with her own tools and memory (optional `model`). Runs unattended, so anything needing approval is declined. The exchange is kept in a conversation called *Questions from other agents*. |
-| `search_notes` · `read_note` | Read-only access to your notes folder, when one is connected |
+| `search_notes` · `read_note` | Read-only access to the folders you granted Maria (even those she may write: other agents only read) |
 
 **Claude Code:**
 

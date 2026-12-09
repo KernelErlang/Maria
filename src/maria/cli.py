@@ -27,6 +27,7 @@ import typer
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
+from pydantic import ValidationError
 from rich.prompt import Confirm, IntPrompt, Prompt
 from rich.table import Table
 
@@ -42,9 +43,11 @@ app = typer.Typer(add_completion=False, invoke_without_command=True, no_args_is_
                   rich_markup_mode="rich")
 memory_app = typer.Typer(help="Maria's journal of long-term memories.", no_args_is_help=True)
 index_app = typer.Typer(help="The search index over your notes.", no_args_is_help=True)
+folders_app = typer.Typer(help="Folders Maria may use: read only, or read and write.", no_args_is_help=True)
 mcp_app = typer.Typer(help="Covenants: MCP servers Maria may call, and Maria as an MCP server.", no_args_is_help=True)
 app.add_typer(memory_app, name="memory")
 app.add_typer(index_app, name="index")
+app.add_typer(folders_app, name="folders")
 app.add_typer(mcp_app, name="mcp")
 
 GOLD = "#d8c48a"
@@ -399,12 +402,18 @@ def setup():
             patch["active_model"] = choices[max(1, min(len(choices), pick)) - 1]
         else:
             console.print("  I will speak through the offline demo echo until a model is bound (maria setup again).")
-        notes = Prompt.ask("A notes folder I may read (Markdown; blank to skip)", default=maria.settings.vault.root or "",
-                           console=console).strip()
+        granted = maria.settings.vault.folders
+        notes = Prompt.ask("A notes folder I may read (Markdown; blank to skip)",
+                           default=granted[0].path if granted else "", console=console).strip()
         if notes:
+            writable = Confirm.ask("May I also change notes there? (each change still waits for your approval)",
+                                   default=bool(granted and granted[0].access == "write"), console=console)
+            access = "write" if writable else "read"
             try:
-                Vault(notes, maria.paths.backups_dir)
-                patch["vault"] = {"root": str(Path(notes).expanduser().resolve())}
+                Vault(notes, maria.paths.backups_dir, access=access)
+                folder = str(Path(notes).expanduser().resolve())
+                others = [g.model_dump() for g in granted[1:]]
+                patch["vault"] = {"folders": [{"path": folder, "access": access}] + others}
             except VaultError as exc:
                 console.print(f"  [yellow]{exc} Skipping the notes folder.[/]")
         intensity = IntPrompt.ask("My manner: 0 Veiled, 1 Measured, 2 Huntress, 3 Astral",
@@ -578,13 +587,76 @@ def memory_import(source: Path):
 
 
 # -- notes index ------------------------------------------------------------------------------
+# -- granted folders ----------------------------------------------------------------------
+def _grant_matches(grant, which: str, label: str) -> bool:
+    from maria.config import _same_path
+    return which.casefold() in {label.casefold(), (grant.label or "").casefold()} or _same_path(grant.path, which)
+
+
+@folders_app.command("list")
+def folders_list():
+    """Show each granted folder and what she may do there."""
+    maria = make_maria()
+    vault = maria.vault
+    if not maria.settings.vault.folders:
+        console.print("No folder is granted. Grant one with: maria folders grant PATH [--write]")
+        return
+    for folder in (vault.folders() if vault else []):
+        level = "read and write" if folder["writable"] else "read only"
+        extra = "" if folder["writable"] or folder["access"] == "read" else " (the system refuses writes)"
+        console.print(f"  [bold]{folder['label']}[/]  {level}{extra}\n    {folder['path']}")
+    for problem in maria.folder_problems:
+        err.print(f"  [{BLOOD}]{problem['path'] or 'grants'}: {problem['error']}[/]")
+
+
+@folders_app.command("grant")
+def folders_grant(path: Path = typer.Argument(..., help="The folder to grant."),
+                  write: bool = typer.Option(False, "--write", help="Also let her change notes (each change needs "
+                                                                     "your approval). Default: read only."),
+                  name: Optional[str] = typer.Option(None, "--name", help="The name note paths use for it.")):
+    """Grant a folder, read only unless --write is given (granting it again changes its access)."""
+    maria = make_maria()
+    folder = str(path.expanduser().resolve())
+    grants = [g.model_dump() for g in maria.settings.vault.folders]
+    from maria.config import _same_path
+    entry = {"path": folder, "access": "write" if write else "read", "label": name}
+    grants = [g for g in grants if not _same_path(g["path"], folder)] + [entry]
+    try:
+        maria.update_settings({"vault": {"folders": grants}})
+    except ValidationError as exc:
+        err.print(f"[{BLOOD}]{exc.errors()[0]['msg']}[/]")
+        raise typer.Exit(2)
+    _ = maria.vault                      # build the grants now, to report a refused one
+    problem = next((p for p in maria.folder_problems if _same_path(p["path"] or "/", folder)), None)
+    if problem:
+        maria.update_settings({"vault": {"folders": [g for g in grants if not _same_path(g["path"], folder)]}})
+        err.print(f"[{BLOOD}]Not granted:[/] {problem['error']}")
+        raise typer.Exit(1)
+    console.print(f"Granted {folder}, {'read and write' if write else 'read only'}.")
+
+
+@folders_app.command("revoke")
+def folders_revoke(which: str = typer.Argument(..., help="The folder's path or name.")):
+    """Take a folder back: she can no longer read or change it."""
+    maria = make_maria()
+    vault = maria.vault
+    labels = {str(v.root): v.label for v in (vault.vaults if vault else [])}
+    grants = maria.settings.vault.folders
+    keep = [g for g in grants if not _grant_matches(g, which, labels.get(str(Path(g.path).expanduser().resolve()), ""))]
+    if len(keep) == len(grants):
+        err.print(f"No granted folder matches '{which}'. See: maria folders list")
+        raise typer.Exit(1)
+    maria.update_settings({"vault": {"folders": [g.model_dump() for g in keep]}})
+    console.print(f"Revoked. {len(keep)} folder(s) remain granted.")
+
+
 @index_app.command("rebuild")
 def index_rebuild():
     """Rebuild the search index over your notes."""
     maria = make_maria()
     index = maria.note_index()
     if index is None:
-        err.print(maria.vault_error or "No notes folder is set (maria setup, or Workshop → Archive).")
+        err.print(maria.vault_error or "No folder is granted (maria folders grant PATH, or the Archive).")
         raise typer.Exit(1)
     if maria.index_notice:
         err.print(maria.index_notice)
@@ -599,7 +671,7 @@ def index_clear():
     maria = make_maria()
     index = maria.note_index()
     if index is None:
-        err.print("No notes folder is set.")
+        err.print("No folder is granted.")
         raise typer.Exit(1)
     index.clear()
     console.print("Index cleared.")

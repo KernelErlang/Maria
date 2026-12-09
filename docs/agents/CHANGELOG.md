@@ -8,6 +8,28 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-09: folder grants, read only or read and write (the commit after `13fceca`)
+
+- `vault/vault.py`: each folder carries an access level, `read` or `write`. `propose_create`, `propose_edit` and
+  `commit` refuse unless the grant is `write` and the system lets this account write there; `commit` checks again,
+  in case the grant changed while the user was deciding. *Why:* the owner asked that she use only the folders she is
+  given, of two kinds (read only, and read and write), and never reach for anything else.
+- `vault/library.py`: several granted folders behind one interface; with more than one, paths begin with the
+  folder's label. The passage index spans all of them and lives outside each.
+- Settings: `vault.folders` (path, access, label; new grants default to read only). The older `vault.root` migrates
+  to a read-and-write grant, which was its meaning. `core.Maria.vault` refuses grants that overlap one another or
+  reach into her own config and data folders, and reports each refused grant without disabling the others.
+- The write tools are not offered when every folder is read only; her system prompt names each folder's access;
+  the Archive API answers 403 for a save into a read-only folder; the MCP server stays read-only.
+- Interface: *Archive → Folders & index* grants, changes and revokes folders; read-only folders and notes show a
+  lock and a *Read only* badge instead of *Edit*; the first-night guide asks for the access. CLI: `maria folders
+  list | grant [--write] | revoke`, and `maria setup` asks. `maria doctor` reports each folder's access and warns
+  when the system blocks a write grant.
+- Fix found by the browser check: the Folders tab redrew before the saved settings arrived, so it could show a
+  stale access level. It now uses the settings the save returns.
+- Each proposed change records the folder it was previewed in, and is committed there or nowhere. *Why:* a review found that with one folder, swapping the grant while an approval waited could have written the note into the new folder.
+- `dev/stage.py` grants two folders (Notes, read and write; Lore, read only). Tests: `test_folders.py` (12).
+
 ## 2026-12-09: notes for agents, and guides brought up to date (the commit after `4aed576`)
 
 - `CLAUDE.md` and `AGENTS.md` at the root, and this folder, `docs/agents/`, by category: rules, status, changelog,

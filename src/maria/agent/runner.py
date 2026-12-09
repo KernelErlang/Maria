@@ -346,7 +346,7 @@ class Turn:
         decision = await app.approvals.request("consent", {
             "provider": provider.name, "provider_id": provider.id, "model": model, "ref": ref,
             "shares_memories": settings.memory.enabled and settings.privacy.share_memories_with_cloud,
-            "shares_notes": bool(settings.vault.root) and settings.privacy.share_notes_with_cloud,
+            "shares_notes": bool(settings.vault.folders) and settings.privacy.share_notes_with_cloud,
         }, run=self.run)
         choice = decision.get("decision")
         if choice in {"allow", "always"}:
@@ -652,7 +652,7 @@ class Turn:
             extra.append("## Earlier in this conversation (condensed by you)\n" + summary)
         if specs and tool_mode == "json":
             extra.append(JSON_PROTOCOL + "\n".join(spec.brief() for spec in specs))
-        if (self.locality != "local" and settings.vault.root and settings.tools.notes
+        if (self.locality != "local" and settings.vault.folders and settings.tools.notes
                 and not settings.privacy.share_notes_with_cloud):
             extra.append("The user's notes are not shared with cloud models. If they ask about their notes, explain "
                          "that a local model (or the Privacy setting) is needed.")
@@ -668,7 +668,8 @@ class Turn:
                          "Actions that need approval will be declined automatically.")
         if self.mode == "ask":
             extra.append("Answer from knowledge and the conversation alone; no tools this time.")
-        notes_root = str(app.vault.root) if any(spec.group == "notes" for spec in specs) and app.vault else None
+        notes_root = (app.vault.describe_for_model() if any(spec.group == "notes" for spec in specs) and app.vault
+                      else None)
         return build_system_prompt(settings.persona.model_dump(), user_name=settings.user_name,
                                    memory_block=memory_block, tools=[spec.name for spec in specs],
                                    veil=self.conversation.get("veil", "ask"), notes_root=notes_root,
@@ -835,7 +836,7 @@ class Turn:
                                      "allow sharing notes with cloud models in Workshop → Privacy.")
         index = app.note_index()
         if index is None:
-            return self._finish_text("No notes folder is connected yet. Choose one in Workshop → Archive."
+            return self._finish_text("No notes folder is granted yet. Grant one in the Archive (Folders and index)."
                                      + (f" ({app.vault_error})" if app.vault_error else ""))
         step = self._new_step()
         record = {"id": "archive", "name": "find_passages", "label": "Search the archive", "args": self.user_text[:200],

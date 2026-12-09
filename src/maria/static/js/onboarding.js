@@ -24,7 +24,7 @@ export async function startOnboarding() {
   const answers = {
     name: state.settings?.user_name || '', address: state.settings?.persona?.address_as || '',
     intensity: state.settings?.persona?.intensity ?? 2, verbosity: state.settings?.persona?.verbosity || 'balanced',
-    veil: state.settings?.privacy?.default_veil || 'ask', theme: state.settings?.ui?.theme || 'clocktower', notes: state.settings?.vault?.root || '',
+    veil: state.settings?.privacy?.default_veil || 'ask', theme: state.settings?.ui?.theme || 'clocktower', notes: state.settings?.vault?.folders?.[0]?.path || '', notesAccess: state.settings?.vault?.folders?.[0]?.access || 'read',
     model: state.settings?.active_model || '',
   };
   const art = h('div', { class: 'ob-art', html: skyline({ seed: 5, width: 1200, height: 300, stars: true }) + cameo(110) });
@@ -116,8 +116,10 @@ export async function startOnboarding() {
     const input = h('input', { class: 'input code', placeholder: '/home/you/Notes (optional)', value: answers.notes });
     input.addEventListener('input', () => { answers.notes = input.value; });
     el.append(h('h3', {}, 'Your archive'),
-      h('p', { class: 'ob-lead' }, 'If you keep notes in Markdown (an Obsidian vault will do), show me the folder. I will search and quote them, and change nothing without your leave.'),
-      field('Notes folder', input, 'Optional. You can connect it later in the Archive.'));
+      h('p', { class: 'ob-lead' }, 'If you keep notes in Markdown (an Obsidian vault will do), show me the folder. I touch nothing else on your computer, and I change nothing without your leave.'),
+      field('Notes folder', input, 'Optional. You can grant it, and others, later in the Archive.'),
+      fieldRow('What may I do there?', 'Read only: I read, search and quote, and never change a word. Read & write: I may also propose changes, and each waits for your approval.',
+        segmented([{ value: 'read', label: 'Read only' }, { value: 'write', label: 'Read & write' }], answers.notesAccess, (value) => { answers.notesAccess = value; })));
   }
 
   function look(el) {
@@ -156,7 +158,10 @@ export async function startOnboarding() {
       update.persona = { address_as: answers.address.trim().slice(0, 60), intensity: answers.intensity, verbosity: answers.verbosity };
       update.privacy = { default_veil: answers.veil };
       update.ui = { theme: answers.theme };
-      if (answers.notes.trim()) update.vault = { root: answers.notes.trim() };
+      if (answers.notes.trim()) {
+        const others = (state.settings?.vault?.folders || []).slice(1);
+        update.vault = { folders: [{ path: answers.notes.trim(), access: answers.notesAccess }, ...others] };
+      }
     }
     try {
       state.settings = await patch('/api/settings', update);

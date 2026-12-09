@@ -19,6 +19,7 @@ If a change breaks one of these, the change is wrong. Fix the code, not the test
 | A cloud provider reads a conversation only with consent (per provider) | `test_veil_and_consent` |
 | Secrets are redacted from what cloud models receive | `test_secrets_are_redacted_for_cloud` |
 | A divided part sees only the request, its instructions and its dependencies' results | `test_subtasks_see_only_their_own_work_and_dependencies`, `test_a_divided_turn_sends_only_the_hard_part_to_the_strong_vessel` |
+| She reaches only granted folders; a read-only folder is never written, by the model, the Archive or the API; write tools are not offered when no folder is writable; a grant may not overlap another or reach her own folders | `test_folders.py` (all twelve) |
 | Every write to the user's notes is a previewed diff that waits for approval, is checked for staleness and backed up outside the folder | `test_note_writes_need_approval`, `test_vault.py` edit and backup tests |
 | Note paths stay inside the folder: no traversal, absolute paths, hidden or sensitive files, links or device names | `test_vault.py` path-guard tests |
 | A quotation is shown only if it is verified against the note (a near miss is corrected only when no number or negation differs) | `test_vault.py` grounding tests |

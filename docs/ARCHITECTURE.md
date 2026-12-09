@@ -72,7 +72,7 @@ the command line use that object.
 | `model_caps` | What each model was found to support |
 
 Dreams use a second store opened on `:memory:`. Notes are never copied into the archive: `vault/retrieval.py` keeps
-a separate, derived index per notes folder under `data/index/`.
+a separate, derived index over the granted folders under `data/index/`.
 
 ## Memory
 
@@ -81,8 +81,13 @@ the caps, and keeps `MARIA_MEMORY.md` in sync in both directions (`memory/journa
 
 ## Notes
 
-- `vault/vault.py` is the guarded folder. Paths are validated, reads are paged, and writes are two-step
-  proposals: `propose_*` builds a diff, and `commit` checks for staleness, backs up the original and writes.
+- `vault/vault.py` is one guarded folder with its access level (`read` or `write`). Paths are validated, reads are
+  paged, and writes are two-step proposals: `propose_*` builds a diff, and `commit` checks for staleness, backs up the
+  original and writes. Both refuse unless the folder is granted `write` and the system lets this account write there;
+  `commit` checks again, in case the grant changed while the user decided.
+- `vault/library.py` holds every granted folder behind the same interface. With several folders, a path begins with
+  the folder's label, and each operation is routed to that folder and checked against its own grant. `core.Maria.vault`
+  builds it from the settings, refusing grants that overlap each other or Maria's own folders.
 - `vault/retrieval.py` is the passage index: FTS5 BM25, plus optional embeddings, combined by reciprocal-rank fusion.
 - `vault/grounding.py` verifies quotations and builds citations.
 

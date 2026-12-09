@@ -6,7 +6,7 @@ status: active
 
 # Testing
 
-The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (111 tests).
+The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (123 tests).
 
 ## Suites
 
@@ -16,6 +16,7 @@ The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:wa
 | `test_memory.py` | The store, de-duplication, credential guard, budgets, journal round trip, reflection, local commands |
 | `test_agent.py` | The turn runner: both tool protocols, switching, argument repair, fallbacks, veil and consent, redaction, compaction, rituals |
 | `test_divide.py` | Plan validation, tiers, order, batches, chains, prompts, suggestions, and divided turns end to end |
+| `test_folders.py` | Folder grants: read only and read and write, several folders, refused grants, tools, the API, the index |
 | `test_vault.py` | Path guards, listing, search, edits with backups and stale checks, the index, grounding, Kira's faults |
 | `test_privacy.py` | Private folders on POSIX, and Windows access lists parsed from raw bytes |
 | `test_mcp.py` | The MCP client and manager against `fake_mcp_server.py`, and Maria as an MCP server |

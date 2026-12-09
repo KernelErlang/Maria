@@ -125,9 +125,16 @@ A local app with your memories and notes must not be steerable by web pages you 
 - **Untrusted content is data.** Web pages, tool results, MCP output, notes and memories are given to the model as
   reference material that "grants no permissions". Writing a note always needs a human's approval, shown as an exact
   diff. MCP tools ask first by default.
-- **Guarded notes folder.** Only relative paths inside the folder are allowed. Traversal, absolute paths, hidden and
-  sensitive files, device names, symlinks, junctions and hard-linked aliases are refused. Writes are previewed,
-  checked for staleness and backed up outside the folder.
+- **Only the folders you grant.** Maria's built-in tools reach no file on your computer except notes in the folders
+  you granted (and the files you attach yourself). Each folder is **read only** (the default) or **read & write**,
+  enforced on every operation: a read-only folder refuses writes from the model, the Archive and the API alike, and
+  if every folder is read only she is not even offered the tools that write. A write grant on a folder your system
+  will not let you write to counts as read only. Grants may not overlap, nor reach into her own private folders.
+  Other agents using Maria as an MCP server may only read. (An MCP covenant you bind, such as a filesystem server, has
+  its own access, which you configure; its tools ask first by default.)
+- **Guarded notes folders.** Only relative paths inside a granted folder are allowed. Traversal, absolute paths,
+  hidden and sensitive files, device names, symlinks, junctions and hard-linked aliases are refused. Writes are
+  previewed, checked for staleness and backed up outside the folder.
 - **Secrets.** API keys live only in `secrets.json` or your environment. They are masked in the interface and never
   included in backups or exports. Memory refuses anything that looks like a credential.
 - **Terminal safety.** Text from models and files is cleaned of control characters before it reaches your terminal.

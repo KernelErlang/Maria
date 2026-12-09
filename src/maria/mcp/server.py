@@ -48,10 +48,10 @@ class MariaMCPServer:
         ]
         if self.maria.vault is not None:
             tools += [
-                {"name": "search_notes", "description": "Search the user's notes folder.",
+                {"name": "search_notes", "description": "Search the notes folders the user granted Maria.",
                  "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
                  "annotations": {"readOnlyHint": True}},
-                {"name": "read_note", "description": "Read one note by its relative path.",
+                {"name": "read_note", "description": "Read one note from a granted folder by its path.",
                  "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
                  "annotations": {"readOnlyHint": True}},
             ]

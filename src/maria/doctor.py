@@ -69,22 +69,32 @@ async def diagnose(maria: "Maria", *, probe_network: bool = True) -> list[dict]:
             ", ".join(f"{f['name']} ({len(f['models'])} models)" for f in found) or "none found on the usual ports",
             "" if found else "Optional: Ollama (11434), LM Studio (1234), llama.cpp (8080), Jan (1337)…")
 
-    root = maria.settings.vault.root
-    if root:
+    if maria.settings.vault.folders:
         vault = maria.vault
-        if vault is None:
-            add("Notes folder", False, f"{root}: {maria.vault_error}", "Choose the folder again in Workshop → Archive.")
-        else:
+        for problem in maria.folder_problems:
+            add(f"Folder · {problem['path'] or 'grants'}", False, problem["error"],
+                "Grant the folder again in the Archive (Folders), or remove the grant.")
+        for folder in (vault.vaults if vault else []):
+            level = "read and write" if folder.access == "write" else "read only"
             try:
-                notes = await asyncio.to_thread(vault.list_notes)
-                add("Notes folder", True, f"{vault.root} ({len(notes)} notes)")
+                count = len(await asyncio.to_thread(folder.list_notes))
             except Exception as exc:
-                add("Notes folder", False, str(exc), "Choose a smaller or readable folder.")
+                add(f"Folder · {folder.label}", False, f"{folder.root} ({level}): {exc}",
+                    "Choose a smaller or readable folder.")
+                continue
+            if folder.access == "write" and not folder.disk_writable:
+                add(f"Folder · {folder.label}", None, f"{folder.root}: granted {level}, but this account may not "
+                    f"write there, so she treats it as read only ({count} notes)",
+                    "Change the folder's permissions, or grant it read only.")
+            else:
+                add(f"Folder · {folder.label}", True, f"{folder.root} ({level}, {count} notes)")
+        if vault:
             maria.note_index()
             if maria.index_notice:
                 add("Passage search", None, maria.index_notice)
     else:
-        add("Notes folder", None, "not connected (optional)", "Workshop → Archive lets Maria read a Markdown folder.")
+        add("Notes folders", None, "none granted (optional)",
+            "The Archive (Folders) lets you grant Maria folders of notes, read only or read and write.")
 
     for runtime, purpose in (("npx", "Node-based covenants"), ("uvx", "Python-based covenants")):
         where = shutil.which(runtime)

@@ -136,10 +136,12 @@ class NoteIndex:
         self.identity = f"v1|{CHUNK_CHARS}|{identity if embed else 'lexical'}|{int(nomic_prefixes)}"
         self.nomic = nomic_prefixes
         index_dir = Path(index_dir)
-        if index_dir == vault.root or vault.root in index_dir.parents:
-            raise RetrievalError("The search index must live outside the notes folder.")
+        roots = list(getattr(vault, "roots", None) or [vault.root])     # one Vault, or a Library of granted folders
+        if any(index_dir == root or root in index_dir.parents for root in roots):
+            raise RetrievalError("The search index must live outside the notes folders.")
         ensure_private_dir(index_dir)
-        key = hashlib.sha256(os.path.normcase(str(vault.root)).encode("utf-8")).hexdigest()[:32]
+        identity_of_folders = "\n".join(os.path.normcase(str(root)) for root in roots)
+        key = hashlib.sha256(identity_of_folders.encode("utf-8")).hexdigest()[:32]
         self.path = index_dir / f"{key}.sqlite3"
         self.last_stats: dict = {}
 

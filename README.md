@@ -94,7 +94,7 @@ Deeper guides live in [`docs/`](docs): [models](docs/MODELS.md), [memory](docs/M
   of an otherwise paid model, say). Lighter, local or free vessels do the rest, and she assembles the answer.
 - **A context window that never silently forgets.** A token budget plans every request. A meter shows how full the
   window is. When it fills, older pages are condensed into a running summary.
-- **Everything Kira does.** A guarded notes folder, exact and keyword search, hybrid passage retrieval, and grounded
+- **Everything Kira does.** Guarded notes folders (each read only, or read and write), exact and keyword search, hybrid passage retrieval, and grounded
   answers with verified quotations and line citations. Note edits are previewed as diffs and need your approval.
 - **MCP both ways.** Bind MCP servers (filesystem, git, fetch, browser, docs, GitHub, and more) from a one-click
   catalogue, or paste a Claude-Desktop-style `mcp.json`. Maria can also serve her own memory and notes to Claude
@@ -163,7 +163,8 @@ maria                              # the same as: maria serve
 
 `maria` starts her server on `http://127.0.0.1:7777` and opens your browser with an access token. If she is already
 running, it simply opens her window. A short
-first-night guide asks your name, a model, a default veil, her manner, an optional notes folder and a theme. Each
+first-night guide asks your name, a model, a default veil, her manner, an optional notes folder (read only, or read
+and write) and a theme. Each
 choice is saved as you make it, and each can be changed later. When she was opened from a shortcut, stop her with
 *Let her rest* (command palette, `/rest`, or *Workshop → System*) or `maria stop`.
 
@@ -353,16 +354,38 @@ A full description of the journal format, the reflection protocol and the budget
 
 ### The Archive: your notes
 
-Connect one folder of Markdown or text notes (an Obsidian vault works). Maria can read and search it, and propose
-changes to it that only you can approve.
+Grant Maria folders of Markdown or text notes (an Obsidian vault works). She may use those folders and nothing else
+on your computer, and each folder has its own access:
+
+| Access | She may | She may not |
+|---|---|---|
+| **Read only** (the default) | List, search, read and quote its notes | Change anything in it, ever |
+| **Read & write** | Do all of that, and propose changes | Write anything you have not approved as an exact diff |
+
+The access is enforced in code on every operation, not merely asked of the model. If every folder is read only, she
+is not even offered the tools that write. A read-only folder refuses writes from the model, from the Archive's editor
+and from the API. A folder granted *read & write* that your system does not let your account write to is treated as
+read only. A grant may not overlap another grant, nor reach into Maria's own private folders (her settings, keys and
+memories). With one folder, note paths are relative to it; with several, a path begins with the folder's name, for
+example `Research/Plan.md`.
+
+Grant, change and revoke folders in *Archive → Folders & index*, during the first-night guide, or in the terminal:
+
+```bash
+maria folders grant ~/Notes --write        # read and write (each change still needs your approval)
+maria folders grant ~/Research             # read only
+maria folders list
+maria folders revoke Research
+```
 
 - **Guarded access.** Only relative paths inside the folder are allowed. These are all refused: `..`, absolute and
   drive paths, hidden and sensitive names (`.env`, keys and the like), Windows device names, symlinks, junctions and
-  hard-linked aliases. Notes are `.md`, `.markdown` or `.txt` in UTF-8, up to 1 MiB each, with at most 10,000 notes.
+  hard-linked aliases. Notes are `.md`, `.markdown` or `.txt` in UTF-8, up to 1 MiB each, with at most 10,000 notes
+  per folder.
 - **Tools.** She can list notes; search them (exact text first, then notes sharing distinctive words; `literal_only`
   for exact matches only); read a note (long notes come in pages); and, with hybrid retrieval on, find the most
   relevant passages.
-- **Writes are proposals.** `create_note` never overwrites. `edit_note` can append, prepend, replace, insert before
+- **Writes are proposals**, and only in folders granted *read & write*. `create_note` never overwrites. `edit_note` can append, prepend, replace, insert before
   or insert after. Either way, you see an exact unified diff, and nothing is written unless you choose *Seal it* (in
   the terminal, the default answer is no). If the file changed since the preview, the proposal is refused as stale. The original bytes of every edited note are backed up
   *outside* the folder.
@@ -375,8 +398,8 @@ changes to it that only you can approve.
 - **Grounded answers** (*Notes* mode or `/notes`). The model must return claims with quotations from your notes.
   Maria checks that each quotation really occurs in the cited passage and attaches `path:Lx-Ly` citations herself. If
   the claims cannot be checked, she shows the retrieved excerpts instead of an unverified synthesis.
-- You can also browse, read and edit notes yourself in the Archive, and rebuild or clear the index there or with
-  `maria index`.
+- You can also browse, read and edit notes yourself in the Archive (notes in read-only folders show a *Read only*
+  badge instead of *Edit*), and rebuild or clear the index there or with `maria index`.
 
 ### Her instruments: built-in tools
 
@@ -595,6 +618,7 @@ maria token [--rotate]                       print the link that opens Maria wit
 
 maria memory list [--archived] | add "text" [--kind K] [--pin] | search "q" | forget ID [--hard]
 maria memory journal | stats | export [file.json] | import file.json
+maria folders list | grant PATH [--write] [--name N] | revoke PATH|NAME   folders she may use
 maria index rebuild | clear                  the passage index over your notes
 maria mcp list | catalog | add ENTRY key=value… | remove NAME | serve
 ```
@@ -662,7 +686,7 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                     # 111 tests: memory, models, agent, division, vault, privacy, MCP, server, installers
+pytest -q                     # 123 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
 ```
 
 The frontend is plain ES modules with no build step: edit [`src/maria/static/`](src/maria/static) and reload.
@@ -676,7 +700,7 @@ src/maria/
   agent/                    the turn runner, tools, context-window planner and task division
   llm/                      providers, streaming clients, router, token estimates, <think> splitting
   memory/                   SQLite archive, memory bank, journal file sync, reflection, typed commands
-  vault/                    guarded notes folder, hybrid retrieval, grounded answers
+  vault/                    granted folders (read only or read and write), retrieval, grounded answers
   mcp/                      MCP client, covenant manager and catalogue, Maria as an MCP server
   server/                   FastAPI app (JSON + SSE) with the security guard; launcher
   rituals.py, web.py, attachments.py, safety.py, doctor.py, paths.py, winacl.py (Windows folder privacy)

@@ -40,6 +40,10 @@ notes.mkdir(parents=True, exist_ok=True)
                                   "most dangerous.\n\n## Tools\n\nA saw cleaver and a pistol.\n", encoding="utf-8")
 (notes / "Garden.md").write_text("# Garden\n\nThe roses need water every morning.\nThe moonflowers bloom only at "
                                  "night.\n", encoding="utf-8")
+lore = ROOT / "Lore"                    # granted read only: she may read and quote it, never change it
+lore.mkdir(parents=True, exist_ok=True)
+(lore / "The Clocktower.md").write_text("# The Clocktower\n\nIts great clock has kept the hour since the first "
+                                        "hunt.\n", encoding="utf-8")
 
 MARKDOWN = """Of course. A small demonstration of what I can write:
 
@@ -145,9 +149,9 @@ class Scenario(BaseClient):
         elif "inscribe" in low:
             yield call("remember", {"text": "The user winds the clock at midnight.", "kind": "fact"})
         elif "write a note" in low:
-            yield call("create_note", {"path": "Clock.md", "content": "# The Clock\n\nWind it at midnight.\n"})
+            yield call("create_note", {"path": "Notes/Clock.md", "content": "# The Clock\n\nWind it at midnight.\n"})
         elif "edit the garden" in low:
-            yield call("edit_note", {"path": "Garden.md", "operation": "append", "text": "\nThe lilies prefer shade."})
+            yield call("edit_note", {"path": "Notes/Garden.md", "operation": "append", "text": "\nThe lilies prefer shade."})
         elif "passages" in low:
             yield call("search_notes", {"query": "blood moon"})
         elif "slow" in low:
@@ -169,7 +173,9 @@ maria.settings.providers.append(ProviderSettings(id="forge", name="Scripted Forg
                                                  base_url="https://forge.invalid/v1", locality="cloud", custom=True,
                                                  models=["forge-large"]))
 maria.update_settings({"active_model": "local/maria-scripted", "onboarded": True, "user_name": "Ada",
-                       "memory": {"autonomy": "ask"}, "vault": {"root": str(notes)},
+                       "memory": {"autonomy": "ask"},
+                       "vault": {"folders": [{"path": str(notes), "access": "write", "label": "Notes"},
+                                             {"path": str(lore), "access": "read"}]},
                        "privacy": {"default_veil": "open"},
                        "divide": {"strong": ["forge/forge-large"], "standard": ["local/maria-scripted"],
                                   "light": ["local/maria-small"]}})

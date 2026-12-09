@@ -221,7 +221,7 @@ const archiveState = { open: null, editing: false, query: '', expanded: new Set(
 function archiveSheet(tab) {
   return sheet({
     name: 'archive', title: 'THE ARCHIVE', sub: 'Your notes, which she may read and, with your leave, amend', iconName: 'archive',
-    tabs: [{ id: 'notes', label: 'Notes' }, { id: 'search', label: 'Search' }, { id: 'connect', label: 'Folder & index' }],
+    tabs: [{ id: 'notes', label: 'Notes' }, { id: 'search', label: 'Search' }, { id: 'connect', label: 'Folders & index' }],
     tab, render: renderArchive,
   });
 }
@@ -238,10 +238,11 @@ async function renderArchive(tab, body, s) {
         const key = `${parent}/${item.name}`;
         const open = archiveState.expanded.has(key) || (archiveState.open || '').startsWith(`${key.slice(1)}/`);
         const children = h('div', { class: 'tree-children', hidden: !open });
-        container.append(h('button', { type: 'button', class: 'tree-item', onclick: () => {
+        container.append(h('button', { type: 'button', class: ['tree-item', item.granted && 'tree-grant'], onclick: () => {
           children.hidden = !children.hidden;
           if (children.hidden) archiveState.expanded.delete(key); else archiveState.expanded.add(key);
-        } }, iconEl('folder'), item.name), children);
+        } }, iconEl(item.granted && !item.writable ? 'lock' : 'folder'), item.name,
+          item.granted ? accessBadge(item.writable) : null), children);
         paintInto(item.children, children, key);
       } else {
         container.append(noteButton(item));
@@ -252,11 +253,17 @@ async function renderArchive(tab, body, s) {
     onclick: () => { archiveState.open = item.path; archiveState.editing = false; s.refresh(); } }, iconEl('note'), item.name.replace(/\.(md|markdown|txt)$/i, ''));
   paintInto(tree.tree || [], treeEl, '');
   if (!tree.tree?.length) treeEl.append(h('div', { class: 'empty' }, 'No notes here yet.'));
+  const where = tree.single
+    ? [h('span', { class: 'mono faint grow ellipsis', title: tree.root }, tree.root), accessBadge(tree.writable)]
+    : [h('span', { class: 'faint grow' }, `${tree.folders.length} granted folders`)];
+  const writableNames = (tree.folders || []).filter((f) => f.writable).map((f) => f.label);
   body.append(h('div', { class: 'row wrap', style: { marginBottom: '.8rem' } },
-    h('span', { class: 'mono faint grow ellipsis', title: tree.root }, tree.root),
+    ...where,
     tree.listing?.notes !== undefined ? h('span', { class: 'badge' }, `${tree.listing.notes} notes`) : null,
-    button('New note', async () => {
-      const path = await promptDialog('A new note', { placeholder: 'folder/name.md', ok: 'Create', help: 'A relative path inside your notes folder. Markdown (.md) is best.' });
+    !tree.writable ? null : button('New note', async () => {
+      const help = tree.single ? 'A relative path inside your notes folder. Markdown (.md) is best.'
+        : `Begin with the folder's name. Only these may hold new notes: ${writableNames.join(', ')}.`;
+      const path = await promptDialog('A new note', { placeholder: tree.single ? 'folder/name.md' : `${writableNames[0]}/name.md`, ok: 'Create', help });
       if (!path?.trim()) return;
       archiveState.open = path.trim().endsWith('.md') || /\.\w+$/.test(path.trim()) ? path.trim() : `${path.trim()}.md`;
       archiveState.editing = true;
@@ -306,7 +313,8 @@ async function noteView(view, s) {
       emit('composer:fill', { text: `About the note “${note.path}”: `, mode: 'notes' });
       activeSheet()?.close();
     }, { small: true, iconName: 'feather' }),
-    button('Edit', () => { archiveState.editing = true; s.refresh(); }, { small: true, iconName: 'edit' }),
+    note.writable ? button('Edit', () => { archiveState.editing = true; s.refresh(); }, { small: true, iconName: 'edit' })
+      : h('span', { class: 'badge', 'data-tip': note.note || 'Read only' }, iconEl('lock'), 'Read only'),
     iconButton('copy', 'Copy the text', async () => toast((await copyText(note.content)) ? 'Copied.' : 'Copy refused.', { timeout: 1500 })));
   if (note.total_chars && note.total_chars > (note.content || '').length) view.append(h('div', { class: 'notice' }, iconEl('info'), 'Only the first part of a long note is shown.'));
   view.append(h('div', { class: 'card prose', html: renderMarkdown(note.content || '*(empty)*') }));
@@ -337,24 +345,89 @@ async function notesSearchTab(body, s) {
   requestAnimationFrame(() => input.focus());
 }
 
+function accessBadge(writable) {
+  return writable
+    ? h('span', { class: 'badge ok', 'data-tip': 'She may read and change notes here; every change waits for your approval' }, 'read & write')
+    : h('span', { class: 'badge', 'data-tip': 'She may read notes here, and never change them' }, iconEl('lock'), 'read only');
+}
+
+const ACCESS_CHOICES = [{ value: 'read', label: 'Read only' }, { value: 'write', label: 'Read & write' }];
+
 async function connectTab(body, s, tree) {
   const v = state.settings?.vault || {};
-  const root = h('input', { class: 'input code', placeholder: '/home/you/Notes or C:\\Users\\you\\Notes', value: v.root || '' });
-  const backup = h('input', { class: 'input code', placeholder: '(default: the backups folder in her data, outside your notes)', value: v.backup_dir || '' });
-  const saveVault = async (patchValue, message) => {
-    try { await patch('/api/settings', { vault: patchValue }); emit('settings-changed'); if (message) toast(message, { kind: 'ok' }); s.refresh(); } catch (error) { toastError(error); }
+  const grants = (v.folders || []).map((g) => ({ path: g.path, access: g.access, label: g.label || null }));
+  const status = tree.grants || [];
+  // The settings the server returns are used at once, so the redrawn tab never shows a stale grant.
+  const apply = async (vaultPatch) => {
+    state.settings = await patch('/api/settings', { vault: vaultPatch });
+    emit('settings', state.settings);
   };
+  const saveVault = async (patchValue, message) => {
+    try { await apply(patchValue); if (message) toast(message, { kind: 'ok' }); s.refresh(); } catch (error) { toastError(error); }
+  };
+  const saveGrants = async (list, message, added) => {
+    try {
+      await apply({ folders: list });
+      if (added) {      // a refused grant is taken back at once, and the reason shown
+        const fresh = await get('/api/notes/tree');
+        const refused = (fresh.grants || []).find((g) => g.path === added && !g.ok);
+        if (refused) {
+          await apply({ folders: list.filter((g) => g.path !== added) });
+          toast(`Not granted: ${refused.error}`, { kind: 'error', timeout: 9000 });
+          s.refresh();
+          return;
+        }
+      }
+      if (message) toast(message, { kind: 'ok' });
+      s.refresh();
+    } catch (error) { toastError(error); }
+  };
+  const path = h('input', { class: 'input code', placeholder: '/home/you/Notes or C:\\Users\\you\\Notes' });
+  const name = h('input', { class: 'input', placeholder: '(optional) the name her paths use' });
+  let access = 'read';
+  const backup = h('input', { class: 'input code', placeholder: '(default: the backups folder in her data, outside your notes)', value: v.backup_dir || '' });
+  const rows = grants.map((grant, index) => {
+    const info = status.find((g) => g.path === grant.path) || {};
+    const warn = info.error || (grant.access === 'write' && info.ok && !info.disk_writable
+      ? 'This account may not write here, so she treats it as read only.' : '');
+    return h('div', { class: 'grant-row' },
+      h('div', { class: 'grow', style: { minWidth: 0 } },
+        h('div', { class: 'row', style: { gap: '.45rem' } }, iconEl(grant.access === 'write' ? 'folder' : 'lock'),
+          h('b', {}, info.name || grant.label || grant.path.split(/[\\/]/).filter(Boolean).pop() || grant.path)),
+        h('div', { class: 'mono faint small ellipsis', title: grant.path }, grant.path),
+        warn ? h('div', { class: 'small', style: { color: 'var(--blood-hi, #d66)' } }, iconEl('warn'), ' ', warn) : null),
+      segmented(ACCESS_CHOICES, grant.access, (value) => saveGrants(grants.map((g, i) => (i === index ? { ...g, access: value } : g)),
+        value === 'write' ? 'She may now change notes there, each change with your approval.' : 'She may now only read there.')),
+      button('Revoke', async () => {
+        if (!(await confirmDialog(`She will no longer read or change anything in ${grant.path}. The notes themselves are untouched.`,
+          { title: 'Revoke this folder?', ok: 'Revoke', cancel: 'Keep it', iconName: 'lock' }))) return;
+        saveGrants(grants.filter((_, i) => i !== index), 'Revoked.');
+      }, { small: true, kind: 'ghost' }));
+  });
   body.append(
-    tree.connected ? h('div', { class: 'notice' }, iconEl('check'), h('div', {}, 'Connected to ', h('span', { class: 'mono' }, tree.root), '.'))
-      : h('div', { class: tree.error ? 'notice warn' : 'notice' }, iconEl(tree.error ? 'warn' : 'info'),
-        h('div', {}, tree.error || 'No notes folder is connected. Point her at a folder of Markdown notes (an Obsidian vault works) and she can search and quote them.')),
-    section('Your notes folder',
-      field('Folder', root, 'She reads notes inside this folder only, never outside it, and skips hidden and sensitive files (keys, .env, …).'),
-      field('Backups of changed notes', backup),
+    h('div', { class: 'notice' }, iconEl('shield'), h('div', {},
+      'She may use only the folders you grant here, nothing else on your computer. ',
+      h('b', {}, 'Read only'), ': she may list, search, read and quote notes, and can never change them. ',
+      h('b', {}, 'Read & write'), ': she may also propose changes, and each one waits for your approval as an exact diff. ',
+      'Hidden and sensitive files (keys, .env, …) are never read, and only .md, .markdown and .txt notes are used.')),
+    section('Granted folders',
+      rows.length ? h('div', { class: 'stack', style: { gap: '.5rem' } }, ...rows)
+        : h('div', { class: 'empty' }, 'No folder is granted yet. Point her at a folder of Markdown notes (an Obsidian vault works).'),
+      h('div', { class: 'grant-add' },
+        field('Folder', path),
+        field('Name', name, 'With more than one folder, note paths begin with this name, e.g. Research/Plan.md.'),
+        fieldRow('Access', 'Read only unless you choose otherwise.', segmented(ACCESS_CHOICES, access, (value) => { access = value; })),
+        h('div', { class: 'row' }, button('Grant', () => {
+          const p = path.value.trim();
+          if (!p) { toast('Name a folder first.', { kind: 'warn' }); return; }
+          saveGrants([...grants.filter((g) => g.path !== p), { path: p, access, label: name.value.trim() || null }],
+            access === 'write' ? 'Granted: read & write.' : 'Granted: read only.', p);
+        }, { kind: 'primary', iconName: 'link' })))),
+    section('Safekeeping',
+      field('Backups of changed notes', backup, 'Before she changes a note, the original is kept here, outside your folders.'),
+      h('div', { class: 'row' }, button('Save', () => saveVault({ backup_dir: backup.value.trim() || null }, 'Kept.'), { small: true })),
       fieldRow('Kind of folder', 'A plain folder of notes or an Obsidian vault. The same guards apply to both: only .md, .markdown and .txt notes, and hidden folders such as .obsidian are never read.',
-        segmented([{ value: 'folder', label: 'Folder' }, { value: 'vault', label: 'Vault' }], v.access_mode || 'folder', (value) => saveVault({ access_mode: value }))),
-      h('div', { class: 'row' }, button('Connect', () => saveVault({ root: root.value.trim() || null, backup_dir: backup.value.trim() || null }, 'The archive is bound.'), { kind: 'primary', iconName: 'link' }),
-        v.root ? button('Disconnect', () => saveVault({ root: null }, 'The archive is unbound.'), { kind: 'ghost' }) : null)),
+        segmented([{ value: 'folder', label: 'Folder' }, { value: 'vault', label: 'Vault' }], v.access_mode || 'folder', (value) => saveVault({ access_mode: value })))),
     section('Finding passages',
       fieldRow('Retrieval', 'Lexical: exact and related words (no model needed). Hybrid: adds meaning-based search with an embedding model.',
         segmented([{ value: 'lexical', label: 'Lexical' }, { value: 'hybrid', label: 'Hybrid' }], v.retrieval || 'lexical', (value) => saveVault({ retrieval: value }))),

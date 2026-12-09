@@ -1,5 +1,11 @@
 """The Archive: guarded access to one folder of notes you explicitly authorise.
 
+Each folder is granted with an access level: ``read`` (she may list, search and
+read it, and nothing else) or ``write`` (she may also propose changes, which a
+human approves). The level is enforced here, on every operation, not merely
+described to the model. A ``write`` grant on a folder that the operating system
+does not let this account write to is treated as ``read``.
+
 Everything Kira guaranteed is kept, in a fresh implementation:
 
 * only relative paths inside the chosen folder; no ``..``, absolute or drive
@@ -61,10 +67,16 @@ class ChangeProposal:
     diff: str
     fingerprint: tuple | None = None
     original: bytes | None = None
+    folder: str = ""                 # the granted folder's label, when several folders are granted
+    root: str = ""                   # the folder it was previewed in: it may be committed there and nowhere else
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
 
+    @property
+    def full_path(self) -> str:
+        return f"{self.folder}/{self.path}" if self.folder else self.path
+
     def public(self) -> dict:
-        return {"id": self.id, "path": self.path, "operation": self.operation, "diff": self.diff,
+        return {"id": self.id, "path": self.full_path, "operation": self.operation, "diff": self.diff,
                 "new_file": self.before is None, "bytes": len(self.after.encode("utf-8"))}
 
 
@@ -105,12 +117,19 @@ def search_terms(query: str) -> tuple[str, ...]:
     return tuple(terms)
 
 
+ACCESS_LEVELS = ("read", "write")
+
+
 class Vault:
     def __init__(self, root: str | os.PathLike, backup_dir: str | os.PathLike, *,
-                 suffixes: tuple[str, ...] = NOTE_SUFFIXES):
+                 suffixes: tuple[str, ...] = NOTE_SUFFIXES, access: str = "write", label: str = ""):
+        if access not in ACCESS_LEVELS:
+            raise VaultError("A folder's access must be 'read' or 'write'.")
         self.root = Path(os.path.abspath(Path(root).expanduser()))
         self.backup_dir = Path(os.path.abspath(Path(backup_dir).expanduser()))
         self.suffixes = tuple(s.casefold() for s in suffixes)
+        self.access = access
+        self.label = label or self.root.name
         self.last_listing: dict = {}
         self.last_search: dict = {}
         if self.root == Path(self.root.anchor):
@@ -128,6 +147,34 @@ class Vault:
         if self.backup_dir == Path(self.backup_dir.anchor):
             raise VaultError("Choose a dedicated backup folder.")
         self._identity = (info.st_dev, info.st_ino)
+        # What the operating system allows this account, checked now and again before every write.
+        self.disk_writable = os.access(self.root, os.W_OK)
+
+    # -- access ------------------------------------------------------------
+    @property
+    def writable(self) -> bool:
+        """May she propose changes here? Only with a write grant on a folder the system lets her write to."""
+        return self.access == "write" and self.disk_writable
+
+    @property
+    def access_note(self) -> str:
+        if self.access == "read":
+            return f"'{self.label}' is read only: she may read it, but never change it."
+        if not self.disk_writable:
+            return f"'{self.label}' may be written, but this account has no write permission there, so it is read only."
+        return f"'{self.label}' may be read and changed (each change needs your approval)."
+
+    def describe(self) -> dict:
+        return {"label": self.label, "path": str(self.root), "access": self.access, "writable": self.writable,
+                "disk_writable": self.disk_writable, "note": self.access_note}
+
+    def _require_write(self) -> None:
+        if self.access != "write":
+            raise VaultError(f"'{self.label}' is a read-only folder: Maria may read it but never change it. "
+                             "Grant it read and write access in the Archive first.")
+        self.disk_writable = os.access(self.root, os.W_OK)
+        if not self.disk_writable:
+            raise VaultError(f"This account has no permission to write in '{self.label}', so nothing was changed.")
 
     # -- paths -----------------------------------------------------------
     def clean(self, path: str) -> tuple[str, ...]:
@@ -325,6 +372,7 @@ class Vault:
 
     # -- proposing changes ---------------------------------------------------
     def propose_create(self, path: str, content: str) -> ChangeProposal:
+        self._require_write()
         parts = self.clean(path)
         self._encode(content)
         target = self.root.joinpath(*parts)
@@ -344,9 +392,11 @@ class Vault:
         except FileNotFoundError:
             pass
         normalised = "/".join(parts)
-        return ChangeProposal(normalised, "create", None, content, _diff(normalised, None, content))
+        return ChangeProposal(normalised, "create", None, content, _diff(normalised, None, content),
+                              root=str(self.root))
 
     def propose_edit(self, path: str, operation: str, text: str, old_text: str | None = None) -> ChangeProposal:
+        self._require_write()
         parts = self.clean(path)
         self._encode(text)
         target = self._walk_dirs(parts)
@@ -374,11 +424,14 @@ class Vault:
         self._encode(after)
         normalised = "/".join(parts)
         return ChangeProposal(normalised, operation, before, after, _diff(normalised, before, after),
-                              fingerprint=fingerprint, original=original)
+                              fingerprint=fingerprint, original=original, root=str(self.root))
 
     # -- committing approved changes ----------------------------------------
     def commit(self, proposal: ChangeProposal) -> dict:
         """Apply an approved proposal; refuse if the note changed since the preview."""
+        self._require_write()          # checked again: the grant may have changed while the user decided
+        if proposal.root and proposal.root != str(self.root):
+            raise VaultError("The granted folders changed since this change was previewed; nothing was written.")
         parts = self.clean(proposal.path)
         data = self._encode(proposal.after)
         try:

@@ -56,3 +56,11 @@ launcher to stop it (answering 409 otherwise). In desktop mode, the window close
 
 **D13. Kira is a reference, never a dependency or a source of code.** Maria re-implements Kira's guarantees in
 original code, and Kira's repository is never written to. See [KIRA.md](KIRA.md).
+
+**D14. Folder grants are enforced in the vault, not in the prompt.** Each granted folder is read only or read and
+write, and the check sits in `Vault` itself (and again in `commit`), so every door (tools, the Archive, the API, the
+MCP server) obeys it. The prompt describes the grants only so the model does not waste turns. New grants default to
+read only; the older single-folder setting keeps its old meaning, read and write. A write grant that the operating
+system refuses counts as read only. Grants may not overlap (one file would have two access levels) nor reach her own
+folders (her keys and memories). With one folder, paths stay as they were; with several, they begin with the folder's
+label, so a path always names exactly one grant.

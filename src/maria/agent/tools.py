@@ -374,7 +374,7 @@ async def _recall(args: dict, ctx: ToolContext) -> ToolOutput:
 def _vault(ctx: ToolContext):
     vault = ctx.app.vault
     if vault is None:
-        raise ToolFailure("No notes folder is connected. The user can choose one in Workshop → Archive.")
+        raise ToolFailure("No notes folder is granted. The user can grant one in the Archive (Folders).")
     return vault
 
 
@@ -389,7 +389,9 @@ async def _list_notes(args: dict, ctx: ToolContext) -> ToolOutput:
     more = f"\n… and {len(notes) - limit} more (use search_notes to narrow down)." if len(notes) > limit else ""
     skipped = vault.last_listing.get("skipped", 0)
     note = f"\n({skipped} unsafe or unreadable entries were skipped.)" if skipped else ""
-    text = (f"{len(notes)} notes:\n" + "\n".join(shown) + more + note) if notes else "The notes folder is empty."
+    granted = f"Granted: {vault.describe_for_model()}.\n" if hasattr(vault, "describe_for_model") else ""
+    text = granted + ((f"{len(notes)} notes:\n" + "\n".join(shown) + more + note) if notes
+                      else "The granted folders hold no notes.")
     return ToolOutput(text, summary=f"{len(notes)} notes")
 
 
@@ -430,7 +432,7 @@ async def _read_note(args: dict, ctx: ToolContext) -> ToolOutput:
 async def _find_passages(args: dict, ctx: ToolContext) -> ToolOutput:
     index = ctx.app.note_index()
     if index is None:
-        raise ToolFailure("No notes folder is connected.")
+        raise ToolFailure("No notes folder is granted.")
     try:
         result = await index.search(args["query"], limit=ctx.app.settings.vault.hybrid_max_passages,
                                     min_similarity=ctx.app.settings.vault.hybrid_min_similarity)
@@ -640,6 +642,8 @@ class ToolRegistry:
             if spec.group == "notes":
                 if not tools.notes or self.app.vault is None or (cloud and not privacy.share_notes_with_cloud):
                     continue
+                if spec.name in {"create_note", "edit_note"} and not self.app.vault.writable:
+                    continue                    # every granted folder is read only: she is not even offered writes
                 if spec.name == "find_passages" and settings.vault.retrieval != "hybrid":
                     continue
             if spec.name == "web_search" and not tools.web_search:

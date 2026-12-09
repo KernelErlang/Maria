@@ -11,7 +11,7 @@ deliberately differs.
 
 | Kira | Guarantee | Maria |
 |---|---|---|
-| `vault.py` | One explicitly authorised folder. Only relative paths inside it. Refuses `..`, absolute and drive paths, hidden and sensitive names, Windows device names, symlinks, junctions and hard-linked aliases. UTF-8 notes up to 1 MiB; at most 10,000 notes. | [`vault/vault.py`](../src/maria/vault/vault.py), with the same rules. |
+| `vault.py` | One explicitly authorised folder. Only relative paths inside it. Refuses `..`, absolute and drive paths, hidden and sensitive names, Windows device names, symlinks, junctions and hard-linked aliases. UTF-8 notes up to 1 MiB; at most 10,000 notes. | [`vault/vault.py`](../src/maria/vault/vault.py), with the same rules, for each granted folder. Beyond Kira: several folders may be granted ([`vault/library.py`](../src/maria/vault/library.py)), each **read only** or **read and write**, enforced on every operation; grants may not overlap or reach Maria's own folders. |
 | `vault.py` | Listing, exact-then-keyword search (`literal_only`), paged reading | `list_notes`, `search_notes`, `read_note`, and the Archive room |
 | `vault.py` | Create (never overwrite) and edit (append, prepend, replace, insert before, insert after). A unified-diff preview, approval defaulting to *No*, refusal of stale previews, originals backed up outside the folder. | The same two-step proposal and commit. The approval is a diff card in the browser (*Seal it* / *Forbid*) or a `y/a/N` prompt in the terminal. |
 | `index.py` | A private, per-folder SQLite index outside the notes; note reads stay in the vault | `vault/retrieval.py`, with one index per folder under `data/index/` (private) |

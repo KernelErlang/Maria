@@ -6,6 +6,7 @@ import asyncio
 import os
 import threading
 import time
+from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable
 
 from maria import __version__
@@ -19,6 +20,7 @@ from maria.memory.bank import MemoryBank
 from maria.memory.store import Store, new_id
 from maria.paths import Paths, privacy_problems
 from maria.vault.retrieval import NoteIndex, RetrievalError
+from maria.vault.library import Library
 from maria.vault.vault import Vault, VaultError
 
 DREAM_PREFIX = "dream-"
@@ -197,7 +199,8 @@ class Maria:
         self.approvals = Approvals(self.bus)
         self.tools = ToolRegistry(self)
         self.runs: dict[str, Run] = {}
-        self._vault: Vault | None = None
+        self._vault: Library | None = None
+        self.folder_problems: list[dict] = []
         self._vault_key: tuple | None = None
         self.vault_error = ""
         self.index_notice = ""
@@ -376,19 +379,53 @@ class Maria:
 
     # -- the archive (notes) -----------------------------------------------------------
     @property
-    def vault(self) -> Vault | None:
+    def vault(self) -> Library | None:
+        """The granted folders, each with its own access level, or None when none can be used."""
         settings = self.settings.vault
-        key = (settings.root, settings.backup_dir)
+        key = (tuple((g.path, g.access, g.label) for g in settings.folders), settings.backup_dir)
         if key != self._vault_key:
             self._vault_key = key
             self._vault = None
             self.vault_error = ""
-            if settings.root:
+            self.folder_problems = []
+            vaults: list[Vault] = []
+            backups = settings.backup_dir or self.paths.backups_dir
+            for grant in settings.folders:
                 try:
-                    self._vault = Vault(settings.root, settings.backup_dir or self.paths.backups_dir)
+                    self._check_grant(grant.path, [v.root for v in vaults])
+                    label = grant.label or Path(os.path.abspath(os.path.expanduser(grant.path))).name
+                    taken = {v.label.casefold() for v in vaults}
+                    base, number = label, 2
+                    while label.casefold() in taken:
+                        label, number = f"{base} {number}", number + 1
+                    vaults.append(Vault(grant.path, backups, access=grant.access, label=label))
                 except VaultError as exc:
-                    self.vault_error = str(exc)
+                    self.folder_problems.append({"path": grant.path, "error": str(exc)})
+            if vaults:
+                try:
+                    self._vault = Library(vaults)
+                except VaultError as exc:
+                    self.folder_problems.append({"path": "", "error": str(exc)})
+            self.vault_error = "; ".join(f"{p['path']}: {p['error']}" if p["path"] else p["error"]
+                                         for p in self.folder_problems)
         return self._vault
+
+    def _check_grant(self, path: str, granted: list[Path]) -> None:
+        """A grant may not reach into Maria's own private folders, nor overlap another grant."""
+        folder = Path(os.path.abspath(os.path.expanduser(path)))
+        own = [Path(os.path.abspath(p)) for p in (self.paths.config_dir, self.paths.data_dir)]
+
+        def overlaps(a: Path, b: Path) -> bool:
+            a, b = Path(os.path.normcase(a)), Path(os.path.normcase(b))
+            return a == b or a in b.parents or b in a.parents
+
+        if any(overlaps(folder, mine) for mine in own):
+            raise VaultError("That folder holds or lies inside Maria's own private folders (settings, keys, "
+                             "memories); grant a folder of your notes instead.")
+        for other in granted:
+            if overlaps(folder, other):
+                raise VaultError(f"It overlaps another granted folder ({other}); grant each folder only once, "
+                                 "with the access it should have.")
 
     def note_index(self) -> NoteIndex | None:
         vault = self.vault
@@ -404,7 +441,7 @@ class Maria:
                                  "uses keywords only. Choose a local embedding model (e.g. ollama/nomic-embed-text), or "
                                  "allow cloud vessels to see notes in Workshop → Privacy.")
             embedding = None
-        key = (str(vault.root), embedding)
+        key = (tuple(str(r) for r in vault.roots), embedding)
         if key != self._index_key or self._index is None:
             embed = self.embedder(embedding) if embedding else None
             try:
@@ -461,8 +498,9 @@ class Maria:
             "version": __version__, "uptime": round(time.time() - self.started), "pid": os.getpid(),
             "active_model": self.settings.active_model, "active_model_ok": ok, "active_model_problem": reason,
             "active_locality": self.router.locality(self.settings.active_model),
-            "vault": {"root": str(vault.root) if vault else self.settings.vault.root, "ok": vault is not None,
-                      "error": self.vault_error},
+            "vault": {"root": str(vault.root) if vault else None, "ok": vault is not None,
+                      "folders": vault.folders() if vault else [], "writable": bool(vault and vault.writable),
+                      "problems": self.folder_problems, "error": self.vault_error},
             "memory": self.bank.stats(), "store": self.store.stats(),
             "mcp": [{"name": s["name"], "state": s["state"], "tools": len(s["tools"])} for s in self.mcp.status()],
             "paths": {"config": str(self.paths.config_dir), "data": str(self.paths.data_dir),

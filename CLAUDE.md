@@ -4,7 +4,8 @@ Maria is a local-first AI companion with a gothic, Bloodborne-inspired interface
 Astral Clocktower. It is a Python 3.11+ package (`maria-agent`, code in `src/maria/`): a FastAPI server, a vanilla-JS
 interface with no build step, and the `maria` command. She keeps long-term memory in one SQLite file plus an editable
 journal, talks to local or free cloud models, uses MCP servers, answers from a guarded notes folder with verified
-quotations, and can divide large tasks among models by difficulty.
+quotations, and can divide large tasks among models by difficulty. She may touch only the folders the user grants,
+each read only or read and write.
 
 ## Read first
 
@@ -27,8 +28,8 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
   repository. Test fixtures use the name *Ada* and the city *Lisbon*.
 - **No model identifiers as authorship.** Do not write the identifier of the AI model doing the work into commits,
   code comments or docs. (Model names in provider presets and examples are product data and are fine.)
-- **Never weaken a guard to pass a test**: note-write approvals, path guards, the server's token, host and CSRF checks,
-  the veil and consent, secret redaction, private folders.
+- **Never weaken a guard to pass a test**: folder grants (read only / read and write), note-write approvals, path
+  guards, the server's token, host and CSRF checks, the veil and consent, secret redaction, private folders.
 - **Report evidence honestly.** Say what ran (unit tests, a browser check, a live model) and what did not. A Linux run
   with scripted models proves nothing about a live model, Windows or macOS.
 
@@ -36,7 +37,7 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
-.venv/bin/python -m pytest -q -p no:warnings           # 111 tests, no network or model needed
+.venv/bin/python -m pytest -q -p no:warnings           # 123 tests, no network or model needed
 .venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
 for f in src/maria/static/js/*.js; do node --check "$f"; done
 sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
@@ -52,6 +53,10 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
 4. If behaviour changed, update the README and the guide in `docs/` that owns it.
 
 ## Log (newest first; details in the changelog)
+
+- **2026-12-09**, after the agent notes: folder grants. She may use only the folders granted to her, each **read
+  only** or **read and write**, enforced on every operation (`vault/library.py`, `maria folders`, the Archive's
+  *Folders & index* tab); a stale-settings bug in that tab found by a browser check and fixed.
 
 - **2026-12-09**, after `4aed576`: agent notes (this file, `AGENTS.md`, `docs/agents/`) and updated guides.
 - **2026-12-09**, `4aed576`: *Let her rest* (`/api/rest`, `maria stop`); installers for Linux, macOS and Windows,
