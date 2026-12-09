@@ -59,14 +59,21 @@ class EventBus:
             except asyncio.QueueFull:
                 pass
 
-    async def subscribe(self) -> AsyncIterator[dict]:
+    def open(self) -> asyncio.Queue:
         queue: asyncio.Queue = asyncio.Queue(maxsize=500)
         self._queues.add(queue)
+        return queue
+
+    def close(self, queue: asyncio.Queue) -> None:
+        self._queues.discard(queue)
+
+    async def subscribe(self) -> AsyncIterator[dict]:
+        queue = self.open()
         try:
             while True:
                 yield await queue.get()
         finally:
-            self._queues.discard(queue)
+            self.close(queue)
 
 
 class Run:
@@ -95,6 +102,16 @@ class Run:
         self.done = True
         self.finished = time.time()
         self._waker.set()
+
+    async def wait_for_more(self, index: int, timeout: float) -> bool:
+        """Wait until there are events past ``index`` (or the run ends). False on timeout."""
+        if index < len(self.events) or self.done:
+            return True
+        try:
+            await asyncio.wait_for(self._waker.wait(), timeout)
+            return True
+        except asyncio.TimeoutError:
+            return False
 
     async def follow(self, after: int = 0) -> AsyncIterator[dict]:
         index = max(0, after)
