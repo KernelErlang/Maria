@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maria-agent"
+version = "1.0.0"
+description = "Maria: a local-first AI companion with a gothic, moonlit interface, long-term memory, model freedom and MCP plugins."
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = ["ai", "agent", "llm", "ollama", "lm-studio", "mcp", "memory", "local-first"]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "httpx>=0.27",
+  "pydantic>=2.6,<3",
+  "typer>=0.12",
+  "rich>=13.7",
+]
+
+[project.optional-dependencies]
+desktop = ["pywebview>=5"]
+pdf = ["pypdf>=4"]
+dev = ["pytest>=8"]
+all = ["pywebview>=5", "pypdf>=4"]
+
+[project.scripts]
+maria = "maria.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+maria = ["static/**/*", "static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,31 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Maria runtime data (never commit memories, keys or conversations)
+.maria/
+maria-home/
+settings.local.json
+secrets.json
+*.db
+*.db-journal
+*.sqlite3
+MARIA_MEMORY.md
+.env
+.env.*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Test artefacts
+playwright-report/
+test-results/
