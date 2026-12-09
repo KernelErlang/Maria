@@ -47,6 +47,11 @@ async function boot() {
   if (!routed) newConversation();
   document.body.classList.add('ready');
   connect();
+  const exposed = data.status?.privacy?.problems || [];
+  if (exposed.length) {
+    toast(`Others may be able to open some of Maria's files. ${exposed[0]} Run “maria doctor --repair” to make her folders private again.`,
+      { kind: 'warn', timeout: 20000 });
+  }
   if (!state.settings.onboarded) startOnboarding();
   registerServiceWorker();
   setInterval(refreshStatus, 60000);

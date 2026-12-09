@@ -326,6 +326,27 @@ def test_notes_listing_fast_path_and_grounded_answer(make_app, tmp_path):
     asyncio.run(scenario())
 
 
+def test_notes_answer_with_weak_evidence_says_nothing_was_found(make_app, tmp_path):
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    (notes / "garden.md").write_text("# Garden\nThe roses need water every morning.\n")
+    # The model "answers" from an unrelated note with an invented quotation (Kira's L07 failure).
+    wrong = json.dumps({"claims": [{"text": "Your passport number is in the garden note.", "sources": ["S1"],
+                                    "quotes": ["passport number 12345 is kept here"]}]})
+    client = Scripted([text(wrong)])
+    app = make_app({"local": client}, vault={"root": str(notes)})
+
+    async def scenario():
+        conversation = app.new_conversation()
+        await turn(app, conversation["id"], "/notes what is my passport number for the morning flight?")
+        answer = app.store.active_path(conversation["id"])[-1]
+        assert "found nothing in your notes" in answer["content"]
+        assert "most relevant passages" not in answer["content"]
+        sent = client.calls[0]["messages"][1]["content"]
+        assert "evidence_strength" in sent
+    asyncio.run(scenario())
+
+
 def test_mcp_tool_permission(make_app, tmp_path):
     client = Scripted([call("mcp_fake__echo", {"text": "bells"})], [text("It echoed.")],
                       [call("mcp_fake__echo", {"text": "again"})], [text("Fine.")])

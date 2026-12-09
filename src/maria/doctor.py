@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from maria.config import save_settings
 from maria.llm.client import ModelError
+from maria.paths import privacy_problems
 
 if TYPE_CHECKING:  # pragma: no cover
     from maria.core import Maria
@@ -26,6 +27,14 @@ async def diagnose(maria: "Maria", *, probe_network: bool = True) -> list[dict]:
         "Maria needs Python 3.11 or newer.")
     for label, path in (("Configuration folder", maria.paths.config_dir), ("Data folder", maria.paths.data_dir)):
         add(label, os.access(path, os.W_OK), str(path), "Check the folder's permissions or set MARIA_HOME.")
+    maria.privacy_problems = problems = privacy_problems(maria.paths)
+    windows = os.name == "nt"
+    add("Private folders", not problems,
+        " ".join(problems) if problems else
+        ("Only you, SYSTEM and Administrators can open Maria's folders." if windows
+         else "Only you can open Maria's folders."),
+        "Run `maria doctor --repair` to make Maria's own folders private again"
+        + (", or set MARIA_HOME to a folder inside your user profile." if windows else "."))
     try:
         verdict = maria.store._one("PRAGMA quick_check")[0]
         stats = maria.store.stats()

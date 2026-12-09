@@ -83,16 +83,72 @@ class Paths:
 
 
 def ensure_private_dir(path: Path) -> Path:
-    """Create a directory readable only by the current user (POSIX 0700)."""
+    """Create a directory only you can open: mode 0700 on POSIX, a protected private ACL on Windows."""
+    if os.name == "nt":
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                from maria import winacl
+                winacl.create_private_dir(path)
+            except Exception:    # an unusual Windows setup: an ordinary folder, which `maria doctor` then reports
+                path.mkdir(parents=True, exist_ok=True)
+        return path
     path.mkdir(parents=True, exist_ok=True)
-    if os.name != "nt":
-        try:
-            mode = stat.S_IMODE(path.stat().st_mode)
-            if mode & 0o077:
-                path.chmod(0o700)
-        except OSError:
-            pass
+    try:
+        mode = stat.S_IMODE(path.stat().st_mode)
+        if mode & 0o077:
+            path.chmod(0o700)
+    except OSError:
+        pass
     return path
+
+
+def private_targets(paths: "Paths") -> list[tuple[str, Path]]:
+    """Maria's own private places, as (label, path)."""
+    return [("Configuration folder", paths.config_dir), ("Data folder", paths.data_dir),
+            ("Note index", paths.index_dir), ("Note backups", paths.backups_dir), ("API keys", paths.secrets_file),
+            ("Archive database", paths.db_file)]
+
+
+def privacy_problems(paths: "Paths") -> list[str]:
+    """Plain-words problems with who can open Maria's files. Empty when everything is private."""
+    problems: list[str] = []
+    for label, target in private_targets(paths):
+        if not target.exists():
+            continue
+        if os.name == "nt":
+            from maria import winacl
+            problems += [f"{label} ({target}) {problem}." for problem in winacl.check(target)]
+            continue
+        try:
+            mode = stat.S_IMODE(target.stat().st_mode)
+            # A file inside a folder others cannot enter is safe whatever its own mode.
+            shielded = target.is_file() and not stat.S_IMODE(target.parent.stat().st_mode) & 0o077
+        except OSError:
+            continue
+        if mode & 0o077 and not shielded:
+            problems.append(f"{label} ({target}) can be opened by other users (mode {mode:o}).")
+    return problems
+
+
+def repair_privacy(paths: "Paths") -> list[str]:
+    """Make Maria's own folders and files private again. Returns what was changed."""
+    changed: list[str] = []
+    for label, target in private_targets(paths):
+        if not target.exists():
+            continue
+        if os.name == "nt":
+            from maria import winacl
+            if target.is_dir() and winacl.check(target):
+                winacl.make_private(target)
+                changed.append(f"{label}: now only you, SYSTEM and Administrators")
+            continue
+        mode = stat.S_IMODE(target.stat().st_mode)
+        wanted = 0o700 if target.is_dir() else 0o600
+        if mode & 0o077:     # files are tightened too, even when their folder already shields them
+            target.chmod(wanted)
+            changed.append(f"{label}: mode {mode:o} → {wanted:o}")
+    return changed
 
 
 def atomic_write(path: Path, data: bytes | str, mode: int = 0o600) -> None:

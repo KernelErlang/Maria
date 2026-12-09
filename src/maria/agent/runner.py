@@ -717,25 +717,28 @@ class Turn:
             return self._finish_text("I searched your notes and found nothing on this. That does not prove it is "
                                      "absent; try other words, or point me at a note.")
         verified = False
+        weak = grounding.weak_evidence(self.user_text, result)
         if settings.vault.grounded_answers:
+            statuses = grounding.note_statuses(result, lambda path: index.vault.read(path)["content"][:1500])
             try:
-                reply = await client.complete(model, grounding.messages_for(self.user_text, result), temperature=0)
+                reply = await client.complete(model, grounding.messages_for(self.user_text, result, statuses=statuses,
+                                                                           weak=weak), temperature=0)
             except ModelError as error:
                 raise _Fallback(error) from error
             try:
-                claims = grounding.parse_answer(reply, result)
+                answer = grounding.parse_answer(reply, result, statuses=statuses)
                 index.verify(result)
-                text = grounding.render(claims)
-                verified = claims is not None
+                text = grounding.render(answer)
+                verified = answer.claims is not None
                 if verified:
                     text += ("\n\n*Each quotation above was checked word for word against your notes; a quotation "
                              "shows where the words came from, not that the claim follows from them.*")
             except grounding.GroundingError as exc:
-                text = grounding.excerpts(result, str(exc))
+                text = grounding.no_match(result) if weak else grounding.excerpts(result, str(exc))
             except RetrievalError as exc:
                 text = str(exc)
         else:
-            text = grounding.excerpts(result)
+            text = grounding.no_match(result) if weak else grounding.excerpts(result)
         if result.warnings:
             text += "\n\n" + "\n".join(f"> ⚠ {w}" for w in result.warnings)
         self.extra_meta["grounded"] = {"verified": verified, "passages": len(result.passages)}

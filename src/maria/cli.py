@@ -386,9 +386,20 @@ def setup():
 
 
 @app.command()
-def doctor():
+def doctor(repair: bool = typer.Option(False, "--repair",
+                                       help="First make Maria's own folders and files private again.")):
     """Check everything and suggest remedies."""
     from maria.doctor import diagnose
+    from maria.paths import Paths, repair_privacy
+
+    if repair:
+        try:
+            changed = repair_privacy(Paths.resolve().ensure())
+        except OSError as exc:
+            err.print(f"[{BLOOD}]Could not repair the permissions:[/] {safe_display(str(exc))}")
+            raise typer.Exit(1)
+        for line in changed or ["Nothing needed changing: her folders were already private."]:
+            console.print(f"[{GOLD}]·[/] {safe_display(line)}")
 
     async def examine() -> list[dict]:
         maria = make_maria()

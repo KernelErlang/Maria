@@ -17,7 +17,7 @@ from maria.llm.router import ModelRouter
 from maria.mcp.manager import MCPManager
 from maria.memory.bank import MemoryBank
 from maria.memory.store import Store, new_id
-from maria.paths import Paths
+from maria.paths import Paths, privacy_problems
 from maria.vault.retrieval import NoteIndex, RetrievalError
 from maria.vault.vault import Vault, VaultError
 
@@ -201,6 +201,7 @@ class Maria:
         self._vault_key: tuple | None = None
         self.vault_error = ""
         self.index_notice = ""
+        self.privacy_problems = privacy_problems(self.paths)
         self._index: NoteIndex | None = None
         self._index_key: tuple | None = None
         self._background: set[asyncio.Task] = set()
@@ -467,4 +468,5 @@ class Maria:
             "paths": {"config": str(self.paths.config_dir), "data": str(self.paths.data_dir),
                       "journal": str(self.paths.journal_file)},
             "approvals": len(self.approvals.pending), "runs": [r.public() for r in self.runs.values() if not r.done],
+            "privacy": {"problems": self.privacy_problems},
         }

@@ -24,6 +24,7 @@ import struct
 import time
 from typing import Awaitable, Callable
 
+from maria.paths import ensure_private_dir
 from maria.vault.vault import Vault, VaultError, search_terms
 
 CHUNK_CHARS = 600
@@ -137,7 +138,7 @@ class NoteIndex:
         index_dir = Path(index_dir)
         if index_dir == vault.root or vault.root in index_dir.parents:
             raise RetrievalError("The search index must live outside the notes folder.")
-        index_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        ensure_private_dir(index_dir)
         key = hashlib.sha256(os.path.normcase(str(vault.root)).encode("utf-8")).hexdigest()[:32]
         self.path = index_dir / f"{key}.sqlite3"
         self.last_stats: dict = {}

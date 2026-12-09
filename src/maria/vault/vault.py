@@ -25,6 +25,8 @@ import re
 import stat
 import uuid
 
+from maria.paths import ensure_private_dir
+
 MAX_NOTE_BYTES = 1024 * 1024
 MAX_NOTES = 10_000
 NOTE_SUFFIXES = (".md", ".markdown", ".txt")
@@ -449,7 +451,7 @@ class Vault:
                 pass
 
     def _backup(self, parts: tuple[str, ...], data: bytes) -> str:
-        self.backup_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        ensure_private_dir(self.backup_dir)
         label = re.sub(r"[^\w.-]+", "_", "__".join(parts))[:100]
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         destination = self.backup_dir / f"{stamp}-{uuid.uuid4().hex[:8]}-{label}.bak"
