@@ -107,7 +107,8 @@ search index included, was 3.3 MB, or about 0.8 KB per message. These features k
 
 - Message bodies are compressed with zlib: about 1.6 times smaller for prose, and more for code and tool output.
 - The search indexes over messages and chapters are *contentless*: words are indexed, but the text is not stored a
-  second time.
+  second time. That needs SQLite 3.43 or newer; on an older SQLite (some Windows Pythons) they are ordinary indexes
+  that keep their own copy of the text, and behave the same.
 - `secure_delete` overwrites forgotten data. The file is vacuumed when much of it is free space (*Journal → Insight*,
   or automatically).
 - **Keep transcripts for** *N* days (off by default) drops the raw messages of conversations untouched for *N* days

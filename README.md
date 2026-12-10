@@ -337,7 +337,8 @@ past conversations, and a sense of what matters. All of it lives on your disk, a
   - One SQLite file holds everything. In a test with 4,000 messages of ordinary prose (about 200 long
     conversations), the whole file, search index included, came to 3.3 MB: about 0.8 KB per message.
   - Message bodies are zlib-compressed: about 1.6 times smaller for ordinary prose, and more for code and tool output.
-  - The full-text index is *contentless*, so words are indexed without storing the text twice.
+  - The full-text index is *contentless*, so words are indexed without storing the text twice (on an older SQLite,
+    before 3.43, it keeps its own copy: same behaviour, a little more disk).
   - A memory is at most 400 characters. At most 300 are active and 2,000 archived; the weakest are archived first and
     dropped last.
   - Importance fades with a half-life of about 120 days unless a memory keeps proving useful.

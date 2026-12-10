@@ -210,3 +210,32 @@ def test_remember_guesses_the_kind():
     assert guess_kind("My name is Ada.") == "identity"
     assert guess_kind("I speak Portuguese.") == "skill"
     assert guess_kind("The server runs on port 8080.") == "fact"
+
+
+@pytest.mark.parametrize("compact", [True, False], ids=["new SQLite", "old SQLite"])
+def test_search_works_with_or_without_contentless_delete(tmp_path, monkeypatch, compact):
+    # Python on Windows can bundle a SQLite older than 3.43, which has no "contentless_delete": opening the archive
+    # then failed outright. Without it, the search indexes keep their own copy of the text and must behave the same.
+    from maria.memory import store as store_module
+    if compact and not store_module.COMPACT_FTS:
+        pytest.skip("this SQLite is too old for the compact form")
+    monkeypatch.setattr(store_module, "COMPACT_FTS", compact)
+    db = Store(tmp_path / "maria.db")
+    sql = db.db.execute("SELECT sql FROM sqlite_master WHERE name='message_fts'").fetchone()[0]
+    assert ("contentless_delete" in sql) is compact
+    conversation = db.create_conversation(title="Moonlit questions")
+    first = db.add_message(conversation["id"], "user", "Tell me about the clocktower")
+    reply = db.add_message(conversation["id"], "assistant", "It keeps a secret.", parent_id=first["id"])
+    db.update_conversation(conversation["id"], episode="They asked about the clocktower.")
+    assert {h["message_id"] for h in db.search_messages("clocktower secret")} >= {reply["id"]}
+    assert db.search_episodes("clocktower")
+    memory = db.add_memory("Likes quiet libraries", kind="preference")
+    assert db.search_memories("libraries")
+    db.update_memory(memory["id"], text="Likes loud taverns")
+    assert db.search_memories("taverns") and not db.search_memories("libraries")
+    assert db.delete_memory(memory["id"]) and not db.search_memories("taverns")
+    assert db.delete_message(first["id"]) == 2
+    assert db.search_messages("secret") == []
+    db.delete_conversation(conversation["id"])
+    assert db.search_episodes("clocktower") == []
+    db.close()

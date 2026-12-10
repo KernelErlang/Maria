@@ -30,6 +30,12 @@ from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
 
+# Search indexes that keep no copy of the text (and can still delete rows) need SQLite 3.43 or newer. Python on
+# Windows and older Linux systems can bundle an older SQLite, which fails with "contentless_delete": there the
+# indexes are ordinary tables that keep their own copy of the text. They behave the same and cost a little disk.
+COMPACT_FTS = sqlite3.sqlite_version_info >= (3, 43, 0)
+_COMPACT_STORAGE = "content='', contentless_delete=1, "
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS conversations (
@@ -65,9 +71,9 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE INDEX IF NOT EXISTS messages_conversation ON messages(conversation_id, created);
 CREATE INDEX IF NOT EXISTS messages_parent ON messages(parent_id);
 CREATE VIRTUAL TABLE IF NOT EXISTS message_fts USING fts5(
-    text, content='', contentless_delete=1, tokenize='porter unicode61 remove_diacritics 2');
+    text, {fts_storage}tokenize='porter unicode61 remove_diacritics 2');
 CREATE VIRTUAL TABLE IF NOT EXISTS episode_fts USING fts5(
-    text, content='', contentless_delete=1, tokenize='porter unicode61 remove_diacritics 2');
+    text, {fts_storage}tokenize='porter unicode61 remove_diacritics 2');
 CREATE TABLE IF NOT EXISTS memories (
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL DEFAULT 'fact',
@@ -214,7 +220,7 @@ class Store:
             self.db.execute("PRAGMA foreign_keys=ON")
             self.db.execute("PRAGMA secure_delete=ON")
             self.db.execute("PRAGMA trusted_schema=OFF")
-            self.db.executescript(_SCHEMA)
+            self.db.executescript(_SCHEMA.replace("{fts_storage}", _COMPACT_STORAGE if COMPACT_FTS else ""))
             if self.meta("schema_version") is None:
                 self.set_meta("schema_version", str(SCHEMA_VERSION))
         if not memory:
