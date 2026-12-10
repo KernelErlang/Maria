@@ -34,6 +34,7 @@ Data leaves your machine only in these cases:
 | A **cloud model** | The conversation's veil and your consent allow it (below) | The messages in the context window, the system prompt (her persona, your name, the date, the tool list), relevant memories if sharing them is allowed, and your attachments |
 | A **cloud model**, for notes | Only if you allow cloud vessels to see notes (off by default) | Note excerpts from her tools or grounded answers |
 | A **cloud embedding model** | Only if you choose one *and* allow cloud vessels to see notes | Note passages and search queries, for hybrid retrieval. Memory recall never uses a cloud embedder. |
+| **Wikimedia Commons**, or a picture's own site | When she makes a presentation with pictures, and the conversation is not veiled | The few search words for each picture, and ordinary requests to download them. Nothing from the conversation itself |
 | **DuckDuckGo** or your **SearXNG** | When she uses `web_search` | The search query |
 | The **website** in question | When she uses `fetch_url` | A normal page request |
 | An **MCP server** you bound | When she calls one of its tools, with your leave | The tool's arguments. What the server does next is up to it. |

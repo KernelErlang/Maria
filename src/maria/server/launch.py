@@ -166,6 +166,10 @@ def serve(paths: Paths, *, host: str = "127.0.0.1", port: int = 7777, open_brows
         deadline = time.time() + 20
         while time.time() < deadline and not running_maria(chosen):
             time.sleep(0.2)
+        try:
+            webview.settings["ALLOW_DOWNLOADS"] = True     # presentations and backups are saved through the window
+        except (AttributeError, TypeError):
+            pass
         windows.append(webview.create_window("Maria", url, width=1280, height=860, min_size=(380, 560),
                                              background_color="#0b0a0d"))
         webview.start()

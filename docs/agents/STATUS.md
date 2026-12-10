@@ -27,9 +27,10 @@ status: active
 | `install.sh` (macOS branch: `Maria.app`, icon) | Implemented | Run in CI on GitHub's macOS machine, piped from the commit's raw URL: `Maria.app` and its `maria.icns`, start, answer, stop, uninstall. Not opened by a person (her window, the Dock icon) |
 | `install.ps1` | Implemented | Run in CI on GitHub's Windows machine exactly as a user would, `irm … \| iex` in Windows PowerShell 5.1 from an empty folder: PATH, both shortcuts with her icon, private folders, start, answer, stop, uninstall, and no side effects in the session. The first run found a real bug (see the changelog) |
 | `Install Maria.bat`, `Install Maria.command` | Implemented | Not run: they wait for a key press or a person. Each only calls the installer above |
+| Presentations (PowerPoint) | Implemented | Unit tests; decks rendered with LibreOffice and inspected; a browser run (card, Download, the file opens); a live Wikimedia Commons test in CI. **Not** yet made by a live model, nor opened in PowerPoint itself |
 | How to use Maria (in-app guide) | Implemented | Browser check: every entry point (?, F1, `/guide`, palette, welcome card, Workshop), all nine pages, the buttons that open the right place, a phone-sized screen |
 
-The suite has 130 tests (one runs only on Windows) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: all passed (Linux, Python 3.13).
+The suite has 151 tests (one runs only on Windows) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: all passed (Linux, Python 3.13).
 
 ## Known limits
 

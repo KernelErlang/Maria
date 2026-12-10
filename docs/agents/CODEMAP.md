@@ -26,6 +26,7 @@ How a turn flows, how storage is laid out and how the server is guarded are desc
 | `llm/router.py` | Model references, routes, fallbacks, discovery, availability | Which vessel answers |
 | `llm/providers.py` | Provider presets (local and free cloud) | A new provider |
 | `memory/` | `store.py` (SQLite), `bank.py` (the one door to memory), `journal.py`, `reflect.py`, `commands.py` | Memory behaviour |
+| `office/` | `slides.py` (decks: themes, layouts, fitting, charts, tables, notes), `images.py` (Commons search, guarded download, picture checks) | Presentations |
 | `vault/` | `vault.py` (one guarded folder and its access level), `library.py` (every granted folder, routed by label), `retrieval.py` (passage index), `grounding.py` (verified quotations) | Notes, folder grants and grounded answers |
 | `mcp/` | `client.py`, `manager.py`, `catalog.py`, `server.py` (Maria as an MCP server) | Covenants |
 | `server/app.py` | FastAPI app, the `Guard` middleware, every API route | A new endpoint |

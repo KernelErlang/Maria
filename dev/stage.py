@@ -143,6 +143,19 @@ class Scenario(BaseClient):
             for chunk in [ASSEMBLED[i:i + 48] for i in range(0, len(ASSEMBLED), 48)]:
                 await asyncio.sleep(0.03)
                 yield {"type": "text", "text": chunk}
+        elif "presentation" in low and not any(m.get("role") == "tool" for m in messages[-1:]):
+            yield {"type": "reasoning", "text": "A short deck: a title, the points, a few numbers, a timeline."}
+            yield call("create_presentation", {
+                "title": "The Night Watch", "subtitle": "Keeping the clocktower's hours", "theme": "clocktower",
+                "slides": [{"layout": "title"},
+                           {"layout": "bullets", "title": "The duties", "bullets": ["Wind the clock at midnight",
+                            "Oil the gears weekly", "Mend the bell rope"], "notes": "Begin with the midnight bell."},
+                           {"layout": "stats", "title": "In numbers", "stats": [{"value": "12", "label": "bells a night"},
+                            {"value": "3", "label": "keepers"}]},
+                           {"layout": "timeline", "title": "A night", "steps": [{"label": "Dusk", "text": "Light the lamps"},
+                            {"label": "Midnight", "text": "Wind the clock"}, {"label": "Dawn", "text": "Rest"}]},
+                           {"layout": "closing", "title": "Good night"}],
+                "sources": [{"title": "The keepers' book", "url": "https://example.org/keepers"}]})
         elif "calc" in low:
             yield {"type": "reasoning", "text": "They want arithmetic. The calculator is surer than my memory."}
             yield call("calculate", {"expression": "12 * 7 + 3"})

@@ -56,8 +56,10 @@ def attachment_parts(message: dict, load: Callable[[str], dict | None], *, visio
             if vision:
                 encoded = base64.b64encode(item["data"]).decode("ascii")
                 parts.append({"type": "image_url", "image_url": {"url": f"data:{item['mime']};base64,{encoded}"}})
+                notes.append(f"[Image attached: {item['name']}]")
             else:
-                notes.append(f"[Image attached: {item['name']}. This model cannot see images; say so if it matters.]")
+                notes.append(f"[Image attached: {item['name']}. This model cannot see images; say so if it matters. "
+                             "It can still be placed in a presentation by its name.]")
         else:
             body = item.get("text") or item["data"][:200000].decode("utf-8", "replace")
             body = truncate_to_tokens(body, text_budget)

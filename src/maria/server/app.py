@@ -27,7 +27,7 @@ import sqlite3
 import tempfile
 import time
 from typing import Any, Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 import zipfile
 
 from fastapi import Body, FastAPI, HTTPException, Request
@@ -49,6 +49,7 @@ from maria.persona import INTENSITY_NAMES, greeting
 from maria.rituals import ScheduleError, describe as describe_schedule
 from maria.vault.retrieval import RetrievalError
 from maria.vault.vault import VaultError
+from maria.office import PPTX_MIME
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
@@ -687,10 +688,13 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
         for store in (maria.store, maria.dream_store):
             item = store.get_attachment(attachment_id)
             if item:
-                kind = item["mime"] if item["mime"].startswith("image/") else "application/octet-stream"
+                document = item["mime"] == PPTX_MIME
+                kind = item["mime"] if (item["mime"].startswith("image/") or document) else "application/octet-stream"
+                ascii_name = re.sub(r'[^A-Za-z0-9 ._()-]', "_", item["name"])[:120] or "file"
+                disposition = (f'{"attachment" if document else "inline"}; filename="{ascii_name}"; '
+                               f"filename*=UTF-8''{quote(item['name'])}")
                 return Response(item["data"], media_type=kind,
-                                headers={"content-disposition": f'inline; filename="{item["name"]}"',
-                                         "cache-control": "private, max-age=86400"})
+                                headers={"content-disposition": disposition, "cache-control": "private, max-age=86400"})
         fail(404, "No such attachment.")
 
     # -- memory (the journal) ------------------------------------------------------------------------------

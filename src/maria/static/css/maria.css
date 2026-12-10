@@ -974,3 +974,10 @@ body.resting #composer { opacity: .45; pointer-events: none; filter: grayscale(.
 .guide-tip p { margin: 0; }
 .guide-actions { margin-top: .75rem; }
 .guide-next { justify-content: flex-end; margin-top: .4rem; }
+
+/* documents she made (presentations) */
+.file-cards { display: flex; flex-direction: column; gap: .5rem; margin: .8rem 0 .2rem; }
+.file-card { display: flex; align-items: center; gap: .85rem; padding: .7rem .9rem; border: 1px solid var(--line-2); border-radius: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--gold-bg) 70%, transparent), color-mix(in srgb, var(--bg-1) 85%, transparent)); }
+.file-card .file-icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 9px; background: var(--gold-bg); color: var(--gold); flex: none; }
+.file-card .file-icon .icon { width: 1.3rem; height: 1.3rem; }
+.file-card .file-name { font-family: var(--font-display); letter-spacing: .03em; color: var(--gold-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

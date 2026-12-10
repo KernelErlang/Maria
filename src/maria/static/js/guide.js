@@ -247,7 +247,7 @@ export const GUIDE = [
         steps: [
           '**No tools:** she just talks, from what she knows. Fast and simple.',
           '**Notes:** she answers from your notes, with exact quotes (see *Your notes and folders*).',
-          '**Web:** she searches the internet first, and tells you which pages she used.',
+          '**Web:** she searches the internet first, and tells you which pages she used. For prices and other things that change, she reads the page itself and tells you where each number came from. If she could not confirm one, she says so: check the store before you buy.',
           '**Divide:** for a big job with many parts. She splits it into small tasks, sends the hardest ones to your strongest model first and the easy ones to lighter models, then puts everything together.',
         ],
       },
@@ -367,6 +367,18 @@ export const GUIDE = [
           'Fill in what it asks for (if anything), then click **Bind** again.',
         ],
         tip: 'Some tools need a free helper program (Node.js or uv). Maria tells you which one if it is missing.',
+      },
+      {
+        title: 'Make a presentation (PowerPoint)',
+        steps: [
+          'Type what you want, for example: *Make a presentation about the history of lighthouses*. Or attach a PDF or Word file with the **paperclip** and type: *Turn this into a presentation.*',
+          'Press **Enter**. She searches the web and reads the best pages first, so this can take a few minutes.',
+          'When she is done, a card with the file name appears under her answer. Click **Download**.',
+          'Open the file with PowerPoint (or Google Slides, Keynote or LibreOffice). Speaker notes are under each slide.',
+          'Want changes? Just say so, for example: *Use the ivory theme, and add a slide about the keepers.* She makes a new version.',
+          'To keep a copy in one of your folders, say: *Save it to Maria_notes/Decks*. The folder must be **Read & write**, and you click **Seal it** to allow it.',
+        ],
+        tip: 'Pictures come free from Wikimedia Commons, with their authors credited on the last slide. For long decks, give your model a context length of 32,000 or more in LM Studio.',
       },
       {
         title: 'Change her look and her manner',

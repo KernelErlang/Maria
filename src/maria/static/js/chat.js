@@ -7,7 +7,7 @@ import { sigil, clocktower, divider, candle, moonPhase } from './art.js';
 import { renderMarkdown, stripMarkdown } from './markdown.js';
 import {
   h, fill, $, $$, svg, iconEl, iconButton, button, toast, toastError, menu, confirmDialog, promptDialog, modal,
-  clockTime, fullTime, fmtTokens, fmtNum, copyText, lightbox, relTime,
+  clockTime, fullTime, fmtTokens, fmtNum, fmtBytes, copyText, lightbox, relTime,
 } from './ui.js';
 import {
   state, emit, on, ui, isDream, modelLabel, modelInfo, effectiveModel, effectiveVeil, localityOf, isDemo, saveLocal, loadLocal,
@@ -162,6 +162,8 @@ export function renderMessage(m, { last = false } = {}) {
     for (const n of (m.meta?.notices || []).filter((x) => x.level !== 'info')) body.append(noticeEl(n));
     if (m.meta?.grounded) body.append(groundedEl(m.meta.grounded));
     body.append(h('div', { class: 'msg-content prose', html: renderMarkdown(textOf(m.content)) }));
+    const files = filesEl(m.meta?.sources);
+    if (files) body.append(files);
     const sources = sourcesEl(m.meta?.sources);
     if (sources) body.append(sources);
   }
@@ -230,6 +232,7 @@ function toolCard(t) {
       t.server ? h('div', { class: 'tiny faint' }, `Covenant: ${t.server}`) : null,
       t.data?.diff ? diffEl(t.data.diff) : null,
       t.preview ? h('pre', { class: 'tool-preview', text: t.preview }) : null,
+      filesEl(t.sources),
       sourcesEl(t.sources)));
   return card;
 }
@@ -304,8 +307,23 @@ function groundedEl(g) {
       : 'Some quotations could not be verified against your notes; treat them with suspicion.'));
 }
 
+// Documents she made (presentations): a card with a download button, apart from the sources she cited.
+function filesEl(sources) {
+  const files = (sources || []).filter((s) => s.type === 'file' && s.id);
+  if (!files.length) return null;
+  return h('div', { class: 'file-cards' }, files.map((f) => h('div', { class: 'file-card' },
+    h('div', { class: 'file-icon' }, iconEl('present')),
+    h('div', { class: 'grow', style: { minWidth: 0 } },
+      h('div', { class: 'file-name', title: f.name }, f.name),
+      h('div', { class: 'faint small' }, [`PowerPoint presentation · ${f.slides || '?'} slides · ${fmtBytes(f.size || 0)}`,
+        f.saved ? ` · also saved to ${f.saved}` : ''].join(''))),
+    button('Download', () => download(`/api/attachments/${encodeURIComponent(f.id)}`, f.name).catch((error) => toastError(error, 'Not downloaded')),
+      { kind: 'primary', small: true, iconName: 'download' }))));
+}
+
 function sourcesEl(sources) {
-  if (!sources?.length) return null;
+  sources = (sources || []).filter((s) => s.type !== 'file');
+  if (!sources.length) return null;
   return h('div', { class: 'sources' }, sources.slice(0, 16).map((s, i) => {
     if (s.type === 'web' && s.url) {
       let host = s.url;
@@ -840,7 +858,10 @@ export function approvalCard(record) {
   const p = record.payload || {};
   const body = [];
   let choices;
-  if (record.kind === 'note_write') {
+  if (record.kind === 'note_write' && p.file) {
+    body.push(h('p', {}, `She would save a new file, ${p.path} (${fmtBytes(p.bytes || 0)}), in a folder you granted read and write. It never replaces an existing file.`), diffEl(p.diff));
+    choices = [['allow', 'Seal it', 'primary', 'check'], ['deny', 'Forbid', 'ghost', 'x']];
+  } else if (record.kind === 'note_write') {
     body.push(h('p', {}, p.new_file ? 'She would create a new note. Nothing is written unless you allow it; a backup is kept of anything she changes.'
       : `She would ${p.action || 'edit'} this note. The change, exactly:`), diffEl(p.diff));
     choices = [['allow', 'Seal it', 'primary', 'check'], ['deny', 'Forbid', 'ghost', 'x']];

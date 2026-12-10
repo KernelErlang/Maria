@@ -54,6 +54,7 @@ a code block or a step.
   - [The context window](#the-context-window)
   - [Her memory](#her-memory)
   - [The Archive: your notes](#the-archive-your-notes)
+  - [Presentations](#presentations)
   - [Her instruments: built-in tools](#her-instruments-built-in-tools)
   - [Covenants: MCP servers](#covenants-mcp-servers)
   - [Rituals: scheduled prompts](#rituals-scheduled-prompts)
@@ -105,6 +106,9 @@ Deeper guides live in [`docs/`](docs): [models](docs/MODELS.md), [memory](docs/M
 - **One line to install.** An installer for Linux and macOS, another for Windows, and double-click versions of
   both. Each sets up a private Python environment, a `maria` command and a shortcut, and updates or removes itself
   cleanly.
+- **She makes presentations.** Ask for a deck on any subject, or from a file you give her. She researches it, then
+  builds a real PowerPoint file: eight themes, layouts drawn with shapes, charts, tables, speaker notes, free pictures
+  from the web (credited), and a sources slide. Download it from the card under her answer.
 - **Effort-saving touches throughout.** A command palette, slash commands, saved prompts ("incantations"), drafts,
   branches, voice dictation and read-aloud, follow-up suggestions, rituals, exports, backups and a one-command doctor.
 
@@ -404,6 +408,32 @@ maria folders revoke Research
 - You can also browse, read and edit notes yourself in the Archive (notes in read-only folders show a *Read only*
   badge instead of *Edit*), and rebuild or clear the index there or with `maria index`.
 
+### Presentations
+
+Ask in plain words: *"Make a presentation about the history of lighthouses"*, or attach a PDF or Word file and say
+*"Turn this into a deck for my team"*. She works like a researcher first, then like a designer:
+
+1. **Research.** Several web searches from different angles, then she reads the best pages. With a file, or your
+   notes, she works from those. She keeps a list of every source.
+2. **Design.** A title slide, an agenda, sections and a closing slide, usually 10 to 18 slides. She varies the layouts:
+   bullets, two columns, picture beside text, full-page picture, quote, big numbers, timeline, table and chart (bar,
+   line, pie). Numbers and charts come only from her sources. Speaker notes go on each slide.
+3. **Pictures.** Free pictures from **Wikimedia Commons**, each credited with its author and licence. She can also use
+   a picture she found while researching, or one you attached (by its file name). Every download passes the same guard
+   as her web reading, and is checked to really be a picture.
+4. **The file.** A real `.pptx` (16:9) appears as a card under her answer: click **Download**. If you ask, she also
+   saves a copy into a folder you granted **read & write**, after you approve it. She never saves into a read-only
+   folder, and never replaces an existing file.
+
+Themes: *clocktower* (night blue and gold), *midnight*, *ocean*, *crimson* (dark), and *ivory*, *slate*, *parchment*,
+*forest* (light). Name one, or let her choose. Text is sized to fit its box, and slides with too many points continue
+on the next slide.
+
+The tool is offered only when a conversation is about slides, a deck or a presentation, so ordinary chats stay quick.
+In a **veiled** conversation she still makes the deck, without pictures from the web. Turn the ability off in
+*Workshop → Tools → Presentations*. A deep deck is a long answer: give your model a context of 16,000 tokens or more
+(32,000 is better; in LM Studio, set the context length when you load the model).
+
 ### Her instruments: built-in tools
 
 | Tool | What it does |
@@ -413,7 +443,8 @@ maria folders revoke Research
 | `remember` · `recall` | Inscribe a memory · search memories and past conversations |
 | `list_notes` · `search_notes` · `read_note` · `find_passages` | Read your Archive |
 | `create_note` · `edit_note` | Propose changes to your Archive (always approved by you) |
-| `web_search` · `fetch_url` | Search the web without a key (DuckDuckGo, or your own SearXNG) and read pages as clean text |
+| `create_presentation` | Make a PowerPoint deck from her research, your files or your notes (see *Presentations*) |
+| `web_search` · `fetch_url` | Search the web without a key (DuckDuckGo, or your own SearXNG) and read pages as clean text. For prices and other changing facts she is told to read the page itself, say where a number came from, and say plainly when she could not confirm it, because search snippets are often out of date |
 
 Every call is validated against its schema, timed and shown. Each group of tools (notes, memory, web search, page
 fetching, calculator) can be switched off in *Workshop → Tools*. A turn has a bounded number of tool steps (12 by
@@ -692,7 +723,7 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                     # 130 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
+pytest -q                     # 151 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
 ```
 
 Every pull request runs [`.github/workflows/checks.yml`](.github/workflows/checks.yml) on GitHub's Linux, Windows and
