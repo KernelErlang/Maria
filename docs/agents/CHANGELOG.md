@@ -8,7 +8,19 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
-## 2026-12-10: Maria opened and closed at once on a user's Windows laptop (this fix)
+## 2026-12-10: re-running the installer did not update Maria (1.0.1)
+
+- The same user ran the installer again after the SQLite fix, and still got the old code. pip skips a web address
+  whose version is already installed, and Maria was 1.0.0 both times, so an "update" changed nothing. The earlier
+  local check installed from a folder, which pip always rebuilds, and CI only tested fresh installs, so neither saw it.
+  Both installers now reinstall Maria herself (`--force-reinstall --no-deps`) after installing what she needs; the
+  version is 1.0.1; CI now runs each installer twice and fails if the old code survives. *Proof:* in a sandbox the old
+  installer kept a marker added to the installed code, the new one replaced it.
+- `store.py`: if creating the compact search tables fails with an unknown option anyway (a SQLite that reports 3.43
+  but lacks it), she falls back to ordinary tables instead of refusing to start. Tested.
+- Lesson recorded in TESTING: a change to an installer must be checked as an *update*, not only as a fresh install.
+
+## 2026-12-10: Maria opened and closed at once on a user's Windows laptop
 
 - Their Python bundled a SQLite older than 3.43, which has no FTS5 `contentless_delete`, so opening the archive failed
   with `OperationalError: contentless_delete` and the shortcut's hidden window closed at once. The search tables are

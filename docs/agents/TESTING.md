@@ -6,7 +6,7 @@ status: active
 
 # Testing
 
-The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (126 tests, one of them
+The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (130 tests, one of them
 Windows-only).
 
 ## Suites
@@ -52,6 +52,10 @@ workflow*, or `gh api -X POST repos/OWNER/REPO/actions/workflows/checks.yml/disp
   private folders, `serve`, `ask`, `stop`, and an uninstall that must leave her data.
 
 Read a failed job's log with `gh api repos/OWNER/REPO/actions/jobs/JOB_ID/logs`.
+
+**Installers: test updates, not only fresh installs.** pip treats a web address differently from a folder: with the
+same version installed, `--upgrade` from a URL does nothing. CI runs each installer a second time and fails if a
+marker added to the installed code survives.
 
 ## What cannot be tested here, and must be said so
 

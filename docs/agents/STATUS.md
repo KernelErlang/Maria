@@ -29,7 +29,7 @@ status: active
 | `Install Maria.bat`, `Install Maria.command` | Implemented | Not run: they wait for a key press or a person. Each only calls the installer above |
 | How to use Maria (in-app guide) | Implemented | Browser check: every entry point (?, F1, `/guide`, palette, welcome card, Workshop), all nine pages, the buttons that open the right place, a phone-sized screen |
 
-The suite has 126 tests (one runs only on Windows) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: all passed (Linux, Python 3.13).
+The suite has 130 tests (one runs only on Windows) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: all passed (Linux, Python 3.13).
 
 ## Known limits
 

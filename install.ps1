@@ -232,12 +232,17 @@ if (-not (Test-Path -LiteralPath $VenvPython)) {
 Say 'Gathering her things (this can take a minute)...'
 $pipFlags = @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check')
 [void](Invoke-Native $VenvPython ($pipFlags + @('--upgrade', 'pip')) -Quiet)
-# A folder or URL is always rebuilt, so --upgrade also updates an install of the same version.
-if ((Invoke-Native $VenvPython ($pipFlags + @('--upgrade', $Spec))) -ne 0) {
+# pip skips a web address whose version is already installed, so an update would change nothing: after installing
+# (and upgrading what she needs), Maria herself is always reinstalled from the source.
+function Install-Core([string]$Requirement) {
+  if ((Invoke-Native $VenvPython ($pipFlags + @('--upgrade', $Requirement))) -ne 0) { return 1 }
+  return (Invoke-Native $VenvPython ($pipFlags + @('--force-reinstall', '--no-deps', $Requirement)))
+}
+if ((Install-Core $Spec) -ne 0) {
   if ($Source -like 'https://github.com/*/archive/*' -and (Get-Command git -ErrorAction SilentlyContinue)) {
     Note 'The archive could not be fetched (a private repository?); trying git, which can use your own login.'
     $Spec = "maria-agent @ git+https://github.com/$Repo.git@$Ref"
-    if ((Invoke-Native $VenvPython ($pipFlags + @('--upgrade', $Spec))) -ne 0) {
+    if ((Install-Core $Spec) -ne 0) {
       Fail "Maria could not be installed. Is the repository reachable, and does '$Ref' exist?"
     }
   } elseif ($Source -like 'https://github.com/*') {
