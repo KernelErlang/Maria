@@ -2,7 +2,8 @@
 
 Storage is kept small on purpose:
 
-* message bodies are JSON, zlib-compressed when that helps (typically 3-5x);
+* message bodies are JSON, zlib-compressed when that helps (about 1.6x for ordinary prose, more for code
+  and tool output; all in, about 0.8 KB per message with the search index);
 * full-text search uses a *contentless* FTS5 index (the words are indexed but
   the text is not stored twice);
 * memories are short (<= 400 chars) and capped; old, unimportant ones are

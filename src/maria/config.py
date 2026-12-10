@@ -15,7 +15,7 @@ import threading
 import time
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from maria.llm.providers import ALL_PRESETS, PRESETS_BY_ID, ProviderPreset
 from maria.paths import Paths, atomic_write
@@ -117,8 +117,33 @@ class ContextSettings(_Model):
     ollama_num_ctx: int = Field(16384, ge=2048, le=1_048_576)
 
 
+class FolderGrant(_Model):
+    """One folder Maria may use, and how: read only, or read and write (each change still needs approval)."""
+
+    path: str = Field(min_length=1, max_length=4096)
+    access: Literal["read", "write"] = "read"
+    label: str | None = Field(None, max_length=60)     # the name paths use; default: the folder's own name
+
+    @field_validator("path")
+    @classmethod
+    def _path(cls, value: str) -> str:
+        value = value.strip()
+        if not value or "\x00" in value:
+            raise ValueError("a folder path is required")
+        return value
+
+    @field_validator("label")
+    @classmethod
+    def _label(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if value and (re.search(r'[\\/<>:"|?*\x00-\x1f]', value) or value.startswith(".")):
+            raise ValueError("a folder's name may not contain slashes or special characters")
+        return value or None
+
+
 class VaultSettings(_Model):
-    root: str | None = None
+    root: str | None = None              # older single-folder setting: moved into `folders` (read and write)
+    folders: list[FolderGrant] = Field(default_factory=list, max_length=12)
     backup_dir: str | None = None
     access_mode: Literal["folder", "vault"] = "folder"
     retrieval: Literal["lexical", "hybrid"] = "lexical"
@@ -126,6 +151,36 @@ class VaultSettings(_Model):
     hybrid_max_passages: int = Field(6, ge=1, le=12)
     hybrid_min_similarity: float = Field(0.45, ge=0.0, le=1.0)
     grounded_answers: bool = True
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one_list_of_folders(cls, data):
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        folders = [dict(g) if isinstance(g, dict) else g.model_dump() if isinstance(g, BaseModel) else g
+                   for g in (data.get("folders") or [])]
+        root = data.pop("root", None)
+        if isinstance(root, str) and root.strip():
+            # The older setting granted one folder that she could also change (with approval); keep that meaning.
+            if not any(isinstance(g, dict) and _same_path(str(g.get("path", "")), root) for g in folders):
+                folders.insert(0, {"path": root.strip(), "access": "write"})
+        unique: list = []
+        for grant in folders:
+            path = grant.get("path") if isinstance(grant, dict) else None
+            if isinstance(path, str) and path.strip() and any(
+                    isinstance(o, dict) and _same_path(str(o.get("path", "")), path) for o in unique):
+                continue
+            unique.append(grant)
+        data["folders"] = unique
+        data["root"] = None
+        return data
+
+
+def _same_path(a: str, b: str) -> bool:
+    def norm(value: str) -> str:
+        return os.path.normcase(os.path.abspath(os.path.expanduser(value.strip())))
+    return norm(a) == norm(b)
 
 
 class ToolSettings(_Model):
@@ -140,6 +195,19 @@ class ToolSettings(_Model):
     tool_mode: Literal["auto", "native", "json"] = "auto"
     mcp_default: Literal["ask", "allow"] = "ask"
     permissions: dict[str, Literal["allow", "ask", "deny"]] = Field(default_factory=dict)
+
+
+class DivideSettings(_Model):
+    """Dividing large requests into subtasks, each run on a vessel suited to its complexity."""
+    enabled: bool = True
+    auto: bool = True                    # divide large multi-part requests without being asked
+    strong: list[str] = Field(default_factory=list)     # empty: the 'reasoning' route
+    standard: list[str] = Field(default_factory=list)   # empty: the 'general' route
+    light: list[str] = Field(default_factory=list)      # empty: the 'fast' route
+    planner: str = ""                    # empty: the conversation's vessel
+    max_subtasks: int = Field(6, ge=2, le=12)
+    strong_at: int = Field(4, ge=2, le=5)              # complexity at or above this goes to the strong tier
+    parallel: int = Field(2, ge=1, le=4)               # independent light/standard subtasks run together
 
 
 class UISettings(_Model):
@@ -183,6 +251,7 @@ class Settings(_Model):
     context: ContextSettings = Field(default_factory=ContextSettings)
     vault: VaultSettings = Field(default_factory=VaultSettings)
     tools: ToolSettings = Field(default_factory=ToolSettings)
+    divide: DivideSettings = Field(default_factory=DivideSettings)
     ui: UISettings = Field(default_factory=UISettings)
     server: ServerSettings = Field(default_factory=ServerSettings)
 

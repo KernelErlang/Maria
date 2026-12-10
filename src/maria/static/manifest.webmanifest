@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Maria of the Astral Clocktower",
+  "short_name": "Maria",
+  "description": "A private AI companion with memory, notes and tools, dressed in gothic finery.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/static/art/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/static/art/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/art/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/art/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New conversation", "short_name": "New", "url": "/#new", "icons": [{ "src": "/static/art/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Begin a dream (nothing is kept)", "short_name": "Dream", "url": "/#dream", "icons": [{ "src": "/static/art/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Her journal", "short_name": "Journal", "url": "/#journal", "icons": [{ "src": "/static/art/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

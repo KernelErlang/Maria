@@ -1,0 +1,74 @@
+# CLAUDE.md: working on Maria
+
+Maria is a local-first AI companion with a gothic, Bloodborne-inspired interface and the manner of Lady Maria of the
+Astral Clocktower. It is a Python 3.11+ package (`maria-agent`, code in `src/maria/`): a FastAPI server, a vanilla-JS
+interface with no build step, and the `maria` command. She keeps long-term memory in one SQLite file plus an editable
+journal, talks to local or free cloud models, uses MCP servers, answers from a guarded notes folder with verified
+quotations, and can divide large tasks among models by difficulty. She may touch only the folders the user grants,
+each read only or read and write.
+
+## Read first
+
+1. [`docs/agents/RULES.md`](docs/agents/RULES.md): the rules (the hard ones are repeated below).
+2. [`docs/agents/STATUS.md`](docs/agents/STATUS.md): what is done, how it was verified, and what is open.
+3. [`docs/agents/CODEMAP.md`](docs/agents/CODEMAP.md): where everything lives.
+
+The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md). User-facing guides are the
+[README](README.md) and [`docs/`](docs).
+
+## Hard rules
+
+- **Kira is read-only.** [Kira](https://github.com/arka18720-bit/KIRA) belongs to someone else. Read it for reference
+  only: never edit, commit, branch, push, open issues or pull requests, or run anything that writes there (in Claude's
+  cloud sessions it is checked out at `/home/user/KIRA`; `git -C /home/user/KIRA status --short` must stay empty).
+  Re-implement ideas in original code; never copy its code or text.
+- **Changes go to this repository only**, on the branch assigned to the session. Open a pull request only when the
+  owner asks.
+- **No personal data.** Never write the owner's name, email address, city or other personal details into the
+  repository. Test fixtures use the name *Ada* and the city *Lisbon*.
+- **No model identifiers as authorship.** Do not write the identifier of the AI model doing the work into commits,
+  code comments or docs. (Model names in provider presets and examples are product data and are fine.)
+- **Never weaken a guard to pass a test**: folder grants (read only / read and write), note-write approvals, path
+  guards, the server's token, host and CSRF checks, the veil and consent, secret redaction, private folders.
+- **Report evidence honestly.** Say what ran (unit tests, a browser check, a live model) and what did not. A Linux run
+  with scripted models proves nothing about a live model, Windows or macOS.
+
+## Commands
+
+```bash
+python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
+.venv/bin/python -m pytest -q -p no:warnings           # 126 tests, no network or model needed (CI: Linux, Windows, macOS)
+.venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
+for f in src/maria/static/js/*.js; do node --check "$f"; done
+sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
+.venv/bin/python dev/stage.py /tmp/maria-stage 7790    # scripted models, for trying the interface in a browser
+MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a real server in a throwaway home
+```
+
+## After every change set
+
+1. Add an entry at the top of [`docs/agents/CHANGELOG.md`](docs/agents/CHANGELOG.md), and one line to the log below.
+2. Update [`STATUS.md`](docs/agents/STATUS.md) if something became done, verified, broken or blocked.
+3. Record a design choice that a later agent might question in [`DECISIONS.md`](docs/agents/DECISIONS.md).
+4. If behaviour changed, update the README and the guide in `docs/` that owns it, and the in-app guide
+   (`src/maria/static/js/guide.js`) if a step or a label changed.
+
+## Log (newest first; details in the changelog)
+
+- **2026-12-09**, after folder grants: CI on real Linux, Windows and macOS machines (tests, and the one-line
+  installers end to end), which found and fixed a Windows installer bug and a macOS folder bug; the in-app guide
+  *How to use Maria* (F1, the ? button, `/guide`).
+
+- **2026-12-09**, after the agent notes: folder grants. She may use only the folders granted to her, each **read
+  only** or **read and write**, enforced on every operation (`vault/library.py`, `maria folders`, the Archive's
+  *Folders & index* tab); a stale-settings bug in that tab found by a browser check and fixed.
+
+- **2026-12-09**, after `4aed576`: agent notes (this file, `AGENTS.md`, `docs/agents/`) and updated guides.
+- **2026-12-09**, `4aed576`: *Let her rest* (`/api/rest`, `maria stop`); installers for Linux, macOS and Windows,
+  with double-click versions; a fix for an unhandled rejection when the event stream broke.
+- **2026-12-09**, `0515f70`: dividing the hunt: subtasks rated by complexity and importance, the hardest first on
+  the strongest vessel, the rest on lighter ones; a live and saved division card; tier suggestions.
+- **2026-12-09**, `ae04ea2`: Kira's recorded retrieval faults (L02, L03, L05, L06, L07, L09) handled in grounded
+  answers; Windows folder access lists created privately and verified, with `maria doctor --repair`.
+- **2026-12-09**, `35a3487` to `9ee32ce`: the whole of Maria (foundation, archive and agent loop, server and CLI, the
+  interface), fixes found while documenting, then the README and guides with screenshots.

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="clocktower">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07070b">
+  <meta name="robots" content="noindex">
+  <title>Maria is locked</title>
+  <link rel="icon" href="/static/art/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/maria.css?v={{VERSION}}">
+  <style>
+    body { overflow: auto; display: grid; place-items: center; min-height: 100vh; padding: 2rem 1rem; }
+    .door { position: relative; z-index: 1; max-width: 34rem; text-align: center; display: grid; justify-items: center; gap: .9rem;
+      padding: 2.2rem 2rem 2rem; border-radius: 18px; border: 1px solid var(--line-2); background: var(--glass); box-shadow: var(--shadow-2); }
+    .door img { width: 112px; height: 112px; filter: drop-shadow(0 12px 30px rgba(0, 0, 0, .6)); }
+    .door h1 { margin: 0; font-family: var(--font-display); font-weight: 600; letter-spacing: .22em; color: var(--gold-hi); font-size: 1.5rem; }
+    .door .flavour { margin: 0; font-size: 1.25rem; color: var(--text); }
+    .door p { margin: 0; color: var(--text-2); }
+    .door ul { list-style: none; margin: .2rem 0 0; padding: 0; display: grid; gap: .45rem; text-align: left; width: 100%; }
+    .door li { padding: .55rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg-1) 70%, transparent); color: var(--text-2); }
+    .door code { font-family: var(--font-mono); color: var(--gold-hi); font-size: .9em; }
+    .door small { color: var(--text-3); }
+  </style>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"><div class="vignette"></div><div class="grain"></div></div>
+  <main class="door">
+    <img src="/static/art/icon.svg" alt="">
+    <h1>MARIA</h1>
+    <p class="flavour">“I do not recognise you, stranger.”</p>
+    <p>This window carries no key to her clocktower. Open her from her own command, which knows the way in:</p>
+    <ul>
+      <li><code>maria open</code>: opens a window for a Maria who is already awake</li>
+      <li><code>maria token</code>: prints a link with her key, to paste into this browser</li>
+      <li><code>maria</code>: wakes her, if she sleeps</li>
+    </ul>
+    <small>If her token was rotated, every older window must be opened anew.</small>
+  </main>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07070b">
+  <meta http-equiv="refresh" content="8">
+  <title>Maria sleeps</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; height: 100%; }
+    body { display: grid; place-items: center; padding: 1.5rem; box-sizing: border-box; color: #ebe5d6;
+      font: 500 18px/1.55 "Cormorant Garamond", Garamond, "Palatino Linotype", Georgia, serif;
+      background: radial-gradient(120% 80% at 72% 18%, rgba(110, 120, 200, .16), transparent 60%), linear-gradient(#05050b, #0d0e22 55%, #1a1b39); }
+    main { max-width: 32rem; text-align: center; display: grid; justify-items: center; gap: .8rem; }
+    svg { width: 96px; height: 96px; filter: drop-shadow(0 0 30px rgba(201, 210, 255, .35)); animation: breathe 3.2s ease-in-out infinite; }
+    h1 { margin: 0; font: 600 1.4rem/1.2 "Cinzel", "Trajan Pro", "Times New Roman", serif; letter-spacing: .22em; color: #f2e2b0; }
+    p { margin: 0; color: #b8b1a1; }
+    .flavour { font-style: italic; font-size: 1.2rem; color: #ebe5d6; }
+    code { font-family: ui-monospace, Menlo, Consolas, monospace; color: #f2e2b0; font-size: .88em; }
+    a { color: #d8c48a; }
+    small { color: #7d776b; }
+    @keyframes breathe { 50% { transform: scale(1.05); } }
+    @media (prefers-reduced-motion: reduce) { svg { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs><mask id="c"><rect width="64" height="64" fill="#fff"/><circle cx="39" cy="26" r="15" fill="#000"/></mask></defs>
+      <circle cx="31" cy="33" r="19" fill="#e9e4d4" mask="url(#c)"/>
+    </svg>
+    <h1>MARIA SLEEPS</h1>
+    <p class="flavour">The clocktower is silent; her server is not answering.</p>
+    <p>Wake her with <code>maria</code> in a terminal. This page looks again every few seconds, or you may <a href="/">knock now</a>.</p>
+    <small>Nothing you wrote is lost: conversations, memories and notes stay on your machine.</small>
+  </main>
+</body>
+</html>

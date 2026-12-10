@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-theme="clocktower">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="maria-token" content="{{TOKEN}}">
+  <meta name="maria-version" content="{{VERSION}}">
+  <meta name="theme-color" content="#07070b">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Maria of the Astral Clocktower: a private AI companion with memory, notes and tools.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Maria">
+  <title>Maria</title>
+  <link rel="icon" href="/static/art/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/art/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/css/maria.css?v={{VERSION}}">
+  <script src="/static/js/early.js?v={{VERSION}}"></script>
+  <script type="module" src="/static/js/app.js?v={{VERSION}}"></script>
+</head>
+<body>
+  <div id="backdrop" class="backdrop" aria-hidden="true">
+    <div id="skyline" class="skyline-wrap"></div>
+    <canvas id="particles" class="particles"></canvas>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </div>
+
+  <div id="app" class="app">
+    <aside id="sidebar" class="sidebar" aria-label="Conversations">
+      <div class="sb-head">
+        <button id="brand" class="brand" type="button" data-tip="Begin anew">
+          <span class="wordmark"><b>MARIA</b><small>of the Astral Clocktower</small></span>
+        </button>
+        <button id="sb-collapse" class="icon-btn" type="button" data-icon="sidebar" aria-label="Hide the sidebar" data-tip="Hide the sidebar (Ctrl+B)"></button>
+      </div>
+      <div class="sb-actions">
+        <button id="new-chat" class="btn btn-primary" type="button" data-icon="feather" data-tip="A new conversation (Ctrl+Shift+O)">New conversation</button>
+        <button id="new-dream" class="icon-btn" type="button" data-icon="dream" aria-label="Begin a dream"
+                data-tip="Begin a dream: a conversation she forgets once it ends (Ctrl+Shift+D)"></button>
+      </div>
+      <label class="sb-search" data-icon="search">
+        <span class="sr-only">Search conversations</span>
+        <input id="sb-search" type="search" placeholder="Search conversations…" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      </label>
+      <nav id="conv-list" class="conv-list" aria-label="Conversation list"></nav>
+      <div class="sb-foot">
+        <nav class="sb-nav" aria-label="Her rooms">
+          <button class="nav-btn" type="button" data-panel="journal" data-icon="journal" data-tip="Her journal: what she remembers of you (Ctrl+J)">Journal</button>
+          <button class="nav-btn" type="button" data-panel="archive" data-icon="archive" data-tip="The archive: your notes, which she may read and write with your blessing">Archive</button>
+          <button class="nav-btn" type="button" data-panel="covenants" data-icon="covenant" data-tip="Covenants: MCP servers that lend her tools">Covenants</button>
+          <button class="nav-btn" type="button" data-panel="rituals" data-icon="ritual" data-tip="Rituals: prompts she performs on a schedule">Rituals</button>
+          <button class="nav-btn" type="button" data-panel="workshop" data-icon="workshop" data-tip="The workshop: vessels, manner, memory, privacy and looks (Ctrl+,)">Workshop</button>
+        </nav>
+        <button id="vessel-status" class="vessel-status" type="button"><span class="dot busy"></span><span>Waking…</span></button>
+      </div>
+    </aside>
+
+    <div id="scrim" class="scrim" aria-hidden="true"></div>
+
+    <main id="main" class="main">
+      <header class="topbar">
+        <button id="sb-toggle" class="icon-btn" type="button" data-icon="menu" aria-label="Show or hide the sidebar" data-tip="Conversations (Ctrl+B)"></button>
+        <div class="title-wrap">
+          <h1 id="conv-title" class="conv-title" data-tip="Double-click to rename">A new conversation</h1>
+          <div id="conv-sub" class="conv-sub"></div>
+        </div>
+        <div class="top-actions">
+          <button id="model-chip" class="chip" type="button" aria-label="Choose her vessel (model)"></button>
+          <button id="veil-chip" class="chip" type="button" aria-label="Choose the veil (privacy)"></button>
+          <div id="ctx-meter" class="ctx-meter" hidden>
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle class="track" cx="18" cy="18" r="15" fill="none" stroke-width="3"/>
+              <circle class="fill" cx="18" cy="18" r="15" fill="none" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <span></span>
+          </div>
+          <button id="help-btn" class="icon-btn" type="button" data-icon="help" aria-label="How to use Maria" data-tip="How to use Maria (F1)"></button>
+          <button id="conv-menu" class="icon-btn" type="button" data-icon="more" aria-label="Conversation actions" data-tip="Conversation actions"></button>
+        </div>
+      </header>
+
+      <section id="thread" class="thread" aria-label="The conversation">
+        <div id="thread-inner" class="thread-inner">
+          <div class="boot-splash" role="status">
+            <div class="boot-moon"></div>
+            <p class="flavour">She stirs in the clocktower…</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="composer-wrap">
+        <button id="jump" class="jump-latest" type="button" data-icon="chevronDown" hidden>Latest</button>
+        <div id="composer" class="composer">
+          <div id="composer-edit" class="notice" hidden></div>
+          <div id="attach-tray" class="attach-tray" hidden></div>
+          <div id="slash-menu" class="slash-menu" role="listbox" aria-label="Commands" hidden></div>
+          <label for="input" class="sr-only">Your message</label>
+          <textarea id="input" class="composer-input" rows="1" placeholder="Speak, and she listens…" autocomplete="off" spellcheck="true" enterkeyhint="send"></textarea>
+          <div class="composer-bar">
+            <div class="left">
+              <button id="attach" class="icon-btn" type="button" data-icon="clip" aria-label="Attach files" data-tip="Attach files or images (or paste, or drop them here)"></button>
+              <input id="file" type="file" multiple hidden>
+              <div id="modes" class="mode-chips" role="group" aria-label="Answer mode"></div>
+              <button id="incant" class="icon-btn" type="button" data-icon="scroll" aria-label="Incantations" data-tip="Incantations: your saved prompts (type / for all commands)"></button>
+            </div>
+            <div class="right">
+              <span id="composer-hint" class="composer-hint" aria-live="off"></span>
+              <button id="mic" class="icon-btn" type="button" data-icon="mic" aria-label="Dictate" aria-pressed="false" data-tip="Dictate"></button>
+              <button id="send" class="send-btn" type="button" data-icon="send" aria-label="Send (Enter)" disabled></button>
+            </div>
+          </div>
+        </div>
+        <div id="composer-note" class="composer-note"></div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="layer" class="layer"></div>
+  <div id="modals" class="modal-root"></div>
+  <div id="toasts" class="toasts" role="region" aria-live="polite" aria-label="Notices"></div>
+
+  <noscript>
+    <div class="noscript">
+      <h1>MARIA</h1>
+      <p>She speaks through scripts, and your browser has silenced them. Allow JavaScript for this page, then return.</p>
+    </div>
+  </noscript>
+</body>
+</html>

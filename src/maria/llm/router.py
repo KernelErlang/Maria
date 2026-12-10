@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import time
 from typing import Callable
 
 import httpx
@@ -177,8 +178,7 @@ class ModelRouter:
         models = await self.client(provider).list_models()
         provider.models = [m["id"] for m in models if m.get("type", "chat") == "chat"] or provider.models
         provider.model_info = {m["id"]: {k: v for k, v in m.items() if k != "id"} for m in models}
-        import time as _time
-        provider.discovered_at = _time.time()
+        provider.discovered_at = time.time()
         return models
 
     async def discover_local(self, timeout: float = 1.5) -> list[dict]:
@@ -192,6 +192,7 @@ class ModelRouter:
             provider.models = chat or provider.models
             provider.model_info = {m["id"]: {k: v for k, v in m.items() if k != "id"} for m in models}
             provider.enabled = True
+            provider.discovered_at = time.time()
             return {"provider": provider.id, "name": provider.name, "models": chat,
                     "embedding_models": [m["id"] for m in models if m.get("type") == "embedding"]}
 

@@ -95,8 +95,9 @@ def build_system_prompt(persona: dict, *, user_name: str = "", now: datetime | N
     else:
         situation.append("No tools are available in this exchange; answer from knowledge and the conversation.")
     if notes_root:
-        situation.append("The user has authorised one notes folder (Markdown). Use the notes tools to read it; "
-                         "paths are relative to that folder.")
+        situation.append(f"The user has granted you {notes_root}. That is all you may use on their computer. "
+                         "Never try to change a read-only folder; if a change is wanted there, say the user must "
+                         "grant it read and write access first.")
     if veil == "veiled":
         situation.append("This conversation is VEILED: it stays on local models and no web access is permitted.")
     parts.append("\n".join(situation))
