@@ -22,12 +22,15 @@ from urllib.parse import urljoin
 import httpx
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from maria import __version__
 from maria.web import USER_AGENT, WebError, _check_public
 
 MAX_IMAGE_BYTES = 12 * 1024 * 1024
 MAX_PIXELS = 60_000_000
 MAX_SIDE = 2000
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+# Wikimedia asks automated clients to say who they are (a browser-like name is often refused from servers).
+COMMONS_AGENT = f"Maria/{__version__} (local AI companion; https://github.com/KernelErlang/Maria) python-httpx"
 
 
 @dataclass
@@ -67,7 +70,8 @@ def normalise(raw: bytes) -> tuple[bytes, str, int, int]:
         raise WebError("That is not a picture Maria can read.") from exc
 
 
-async def download(url: str, *, client: httpx.AsyncClient, allow_private: bool = False) -> bytes:
+async def download(url: str, *, client: httpx.AsyncClient, allow_private: bool = False,
+                   agent: str | None = None) -> bytes:
     """Fetch the bytes of a picture, checking every redirect against the same rules as fetch_url."""
     current = (url or "").strip()
     if not re.match(r"^https?://", current, re.I):
@@ -75,7 +79,8 @@ async def download(url: str, *, client: httpx.AsyncClient, allow_private: bool =
     for _ in range(6):
         if not allow_private:
             await _check_public(current)
-        async with client.stream("GET", current, headers={"Accept": "image/*;q=0.9,*/*;q=0.1"}) as response:
+        headers = {"Accept": "image/*;q=0.9,*/*;q=0.1", **({"User-Agent": agent} if agent else {})}
+        async with client.stream("GET", current, headers=headers) as response:
             if response.status_code in {301, 302, 303, 307, 308} and response.headers.get("location"):
                 current = urljoin(current, response.headers["location"])
                 continue
@@ -103,11 +108,14 @@ async def commons_search(query: str, *, client: httpx.AsyncClient, limit: int = 
               "gsrsearch": f"{query} filetype:bitmap", "gsrlimit": str(limit), "prop": "imageinfo",
               "iiprop": "url|extmetadata|size|mime", "iiurlwidth": "1600"}
     try:
-        response = await client.get(COMMONS_API, params=params, headers={"Accept": "application/json"})
+        response = await client.get(COMMONS_API, params=params,
+                                    headers={"Accept": "application/json", "User-Agent": COMMONS_AGENT})
         response.raise_for_status()
         pages = (response.json().get("query") or {}).get("pages") or {}
+    except httpx.HTTPStatusError as exc:
+        raise WebError(f"Wikimedia Commons could not be searched just now (HTTP {exc.response.status_code}).") from exc
     except (httpx.HTTPError, ValueError) as exc:
-        raise WebError("Wikimedia Commons could not be searched just now.") from exc
+        raise WebError(f"Wikimedia Commons could not be searched just now ({exc.__class__.__name__}).") from exc
     found = []
     for page in sorted(pages.values(), key=lambda p: p.get("index", 99)):
         info = (page.get("imageinfo") or [{}])[0]
@@ -179,7 +187,8 @@ class PictureFinder:
                 if not candidate["url"] or candidate["url"] in self._used:
                     continue
                 try:
-                    raw = await download(candidate["url"], client=self.client, allow_private=False)
+                    raw = await download(candidate["url"], client=self.client, allow_private=False,
+                                         agent=COMMONS_AGENT)
                     data, ext, w, h = normalise(raw)
                 except (WebError, httpx.HTTPError):
                     continue
