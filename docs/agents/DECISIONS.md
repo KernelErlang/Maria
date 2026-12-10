@@ -102,3 +102,9 @@ else is kept as plain text. Totals are written with their computed value too, fo
 **D21. Each kind of file is a separate tool, offered only when the conversation is about it.** One "make a file"
 tool would need every schema in one description, on every request. Separate tools, each gated by words in the recent
 messages and by its own setting, keep ordinary chats as quick as before and let a user turn off one kind alone.
+
+**D22. Shared tool types live in `agent/toolkit.py`.** Tools are defined in more than one module (`tools.py`,
+`crafts.py`), and the registry gathers them. With the types in `tools.py`, `crafts.py` and `tools.py` imported each
+other, which worked only when `tools.py` was imported first. A module of plain types that imports nothing of Maria's
+breaks the loop for good; `test_imports.py` keeps it broken.
+

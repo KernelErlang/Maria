@@ -334,7 +334,7 @@ function filesEl(sources) {
         h('div', { class: 'faint small' }, [kind.label, detail, fmtBytes(f.size || 0)].filter(Boolean).join(' · ')
           + (f.saved ? ` · also saved to ${f.saved}` : ''))),
       f.kind === 'email' ? null : button(kind.action, () => saveFile(f), { kind: 'primary', small: true, iconName: 'download' }));
-    if (f.kind === 'quiz' && f.quiz) return h('div', { class: 'craft' }, card, quizEl(f.quiz));
+    if (f.kind === 'quiz' && Array.isArray(f.quiz?.questions)) return h('div', { class: 'craft' }, card, quizEl(f.quiz));
     if (f.kind === 'email' && f.email) return h('div', { class: 'craft' }, card, emailEl(f, f.email));
     return card;
   }));
@@ -342,7 +342,9 @@ function filesEl(sources) {
 
 // A quiz taken in the chat: answers are checked here, and nothing is sent anywhere.
 function quizEl(quiz) {
-  const items = quiz.questions.map((q, n) => {
+  // Only well-formed questions (an imported conversation could carry anything).
+  const usable = quiz.questions.filter((q) => q && Array.isArray(q.options) && Array.isArray(q.answer));
+  const items = usable.map((q, n) => {
     const kind = q.type === 'multiple' ? 'checkbox' : 'radio';
     const options = q.options.map((option, i) => h('label', { class: 'quiz-option' },
       h('input', { type: kind, name: `q${n}-${Math.random().toString(36).slice(2, 7)}`, value: String(i) }), h('span', {}, option)));
@@ -383,14 +385,16 @@ function quizEl(quiz) {
 // An email draft: she never sends it; the user opens it in their own mail program.
 function emailEl(file, mail) {
   const field = (label, value) => (value ? h('div', { class: 'mail-field' }, h('span', { class: 'faint' }, label), h('span', {}, value)) : null);
+  const list = (value) => (Array.isArray(value) ? value.join(', ') : '');
+  const link = typeof mail.mailto === 'string' && mail.mailto.startsWith('mailto:') ? mail.mailto : null;
   return h('div', { class: 'mail' },
-    field('To', mail.to.join(', ')), field('Cc', (mail.cc || []).join(', ')), field('Subject', mail.subject),
-    field('Attached', (mail.attachments || []).join(', ')),
+    field('To', list(mail.to)), field('Cc', list(mail.cc)), field('Subject', mail.subject),
+    field('Attached', list(mail.attachments)),
     h('pre', { class: 'mail-body', text: mail.body || '' }),
     h('div', { class: 'faint small' }, 'A draft: nothing has been sent. Open it in your mail program, check it, and send it yourself.'
       + (mail.attachments?.length ? ' The attachments are in the draft file (a mail link cannot carry them).' : '')),
     h('div', { class: 'row wrap' },
-      h('a', { class: 'btn btn-primary btn-sm', href: mail.mailto, rel: 'noopener' }, iconEl('mail'), 'Open in my mail app'),
+      link ? h('a', { class: 'btn btn-primary btn-sm', href: link, rel: 'noopener' }, iconEl('mail'), 'Open in my mail app') : null,
       button('Copy the text', async () => toast((await copyText(`Subject: ${mail.subject}\n\n${mail.body}`)) ? 'Copied.' : 'Copy refused.', { timeout: 1500 }),
         { small: true, kind: 'ghost', iconName: 'copy' }),
       button('Download the draft', () => saveFile(file), { small: true, kind: 'ghost', iconName: 'download' })));

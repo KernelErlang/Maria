@@ -618,8 +618,16 @@ class Turn:
         return finish(output, int((time.perf_counter() - started) * 1000))
 
     # -- preparing the request ---------------------------------------------------------
+    def _user_path(self) -> list[dict]:
+        """The conversation up to this turn's message, read once per turn (it can be long)."""
+        key = self.user_message["id"]
+        if getattr(self, "_path_for", None) != key:
+            self._path = self.store.active_path(self.cid, leaf_id=key)
+            self._path_for = key
+        return self._path
+
     def _history(self) -> tuple[list[dict], str]:
-        path = self.store.active_path(self.cid, leaf_id=self.user_message["id"])
+        path = self._user_path()
         usable = [m for m in path if m["role"] in {"user", "assistant"} and not (m.get("meta") or {}).get("local")
                   and m.get("status") not in {"error"}]
         conversation = self.store.get_conversation(self.cid) or self.conversation
@@ -683,7 +691,7 @@ class Turn:
         from maria.agent.crafts import topics_in
         recent = [self.user_text or ""]
         try:
-            path = self.store.active_path(self.cid, leaf_id=self.user_message["id"])
+            path = self._user_path()
         except Exception:
             path = []
         recent += [plain_text(m.get("content")) for m in path if m.get("role") == "user"][-4:]

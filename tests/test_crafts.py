@@ -42,7 +42,10 @@ def test_the_judges_reply_is_read_leniently_but_never_invented():
     assert judge.parse_choice('{"choice": 2, "reason": "sharp"}', 3) == (1, "sharp")
     assert judge.parse_choice('<think>hm</think> I pick picture 3.', 3) == (2, "")
     assert judge.parse_choice('{"choice": 0, "reason": "all blurry"}', 3) == (None, "all blurry")
-    for bad in ('{"choice": 7}', "no idea"):
+    assert judge.parse_choice("2", 3) == (1, "")
+    assert judge.parse_choice("None of the 4 pictures fits.", 4) == (None, "none was good enough")
+    assert judge.parse_choice("The best is picture 2; none of the others is sharp.", 4) == (1, "")
+    for bad in ('{"choice": 7}', "no idea", "I like the 3rd and 4th"):
         with pytest.raises(ValueError):
             judge.parse_choice(bad, 3)
 
@@ -135,6 +138,15 @@ def test_a_quiz_is_repaired_and_its_page_cannot_run_injected_code():
     assert "<script>alert(1)" not in page and "&lt;/script&gt;" in page and "Night &lt;b&gt;watch" in page
     data = re.search(r'<script id="answers" type="application/json">(.*?)</script>', page, re.S).group(1)
     assert json.loads(data) == [[0], [0], [0, 1]]
+
+
+
+def test_a_quiz_answer_written_as_the_options_text_means_that_option():
+    made = quiz.normalise({"title": "Sums", "questions": [
+        {"question": "2 + 2?", "options": ["3", "4", "5", "6"], "answer": "4"},           # the option "4", not the 4th
+        {"question": "3 + 3?", "options": ["5", "6", "7"], "answer": 2},                  # a number counts from 1
+        {"question": "Capital?", "options": ["London", "Paris"], "answer": "B) Paris"}]})
+    assert [q["answer"] for q in made["questions"]] == [[1], [1], [1]]
 
 
 # -- email drafts -------------------------------------------------------------------------------------------------------

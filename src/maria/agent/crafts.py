@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import re
 
-from maria.agent.tools import ToolContext, ToolFailure, ToolOutput, ToolSpec, _schema
+from maria.agent.toolkit import ToolContext, ToolFailure, ToolOutput, ToolSpec, _schema
 from maria.office import DOCX_MIME, XLSX_MIME
 from maria.vault.vault import VaultError
 
@@ -42,23 +42,31 @@ def topics_in(texts: list[str]) -> set[str]:
 
 
 # -- shared: what is in the conversation, pictures, delivery ------------------------------------------------------------
-def _conversation_files(ctx: ToolContext, *, images_only: bool = False) -> dict[str, dict]:
-    """Files in this conversation by name: what the user attached, and what she made (this turn included)."""
+def _conversation_files(ctx: ToolContext, wanted: list[str], *, images_only: bool = False) -> dict[str, dict]:
+    """The files in this conversation called by the wanted names (what the user attached, and what she made, this turn
+    included), by name. Only those are read from the store: a long conversation may hold many large files."""
+    wanted_names = {name.strip().casefold() for name in wanted if name and name.strip()}
+    if not wanted_names:
+        return {}
     store = ctx.app.store_for(ctx.conversation_id)
     refs: list[dict] = []
     try:
         for message in store.active_path(ctx.conversation_id):
             meta = message.get("meta") or {}
-            refs += list(meta.get("attachments") or [])
-            refs += [s for s in (meta.get("sources") or []) if s.get("type") == "file"]
+            refs += [r for r in (meta.get("attachments") or []) if isinstance(r, dict)]
+            refs += [r for r in (meta.get("sources") or []) if isinstance(r, dict) and r.get("type") == "file"]
     except Exception:
         pass
-    refs += list(getattr(ctx, "made", []) or [])
-    found: dict[str, dict] = {}
+    refs += list(ctx.made)
+    chosen: dict[str, str] = {}                       # name -> id; the latest file of a name wins
     for ref in refs:
-        if images_only and not str(ref.get("mime", "")).startswith("image/"):
-            continue
-        item = store.get_attachment(ref.get("id", ""))
+        name = str(ref.get("name") or "")
+        if name.casefold() in wanted_names and ref.get("id") and \
+                (not images_only or str(ref.get("mime", "")).startswith("image/")):
+            chosen[name] = str(ref["id"])
+    found: dict[str, dict] = {}
+    for name, attachment_id in chosen.items():
+        item = store.get_attachment(attachment_id)
         if item:
             found[item["name"]] = item
     return found
@@ -83,8 +91,9 @@ async def _pictures(ctx: ToolContext, requests: dict[int, dict]) -> tuple[dict, 
             notes.append(f"Pictures were chosen by looking at them, with {ref}.")
         else:
             notes.append(f"Pictures were not judged by sight: {why}.")
+    named = [str(r.get("attachment") or "") for r in requests.values()]
     async with PictureFinder(allow_net=allow_net, allow_private=app.settings.privacy.allow_private_network_fetch,
-                             attachments=_conversation_files(ctx, images_only=True), judge=judge) as finder:
+                             attachments=_conversation_files(ctx, named, images_only=True), judge=judge) as finder:
         pictures = await finder.find_all(requests)
     if finder.judgements:
         notes.append("Judgements: " + " ".join(finder.judgements[:8]))
@@ -99,7 +108,7 @@ async def _deliver(ctx: ToolContext, *, name: str, mime: str, data: bytes, previ
                    description: str, kind: str, detail: str, extra: dict | None = None) -> tuple[list[str], dict, list[str]]:
     """Keep the file for download, and save a copy into a granted folder if asked (with approval)."""
     app = ctx.app
-    item = app.store_for(ctx.conversation_id).add_attachment(name, mime, data, preview[:4000])
+    item = await asyncio.to_thread(app.store_for(ctx.conversation_id).add_attachment, name, mime, data, preview[:4000])
     lines = [f"Made '{name}' ({detail}, {_size(len(data))}). The user can download it from the card under your "
              "answer; do not write a link to it yourself."]
     problems: list[str] = []
@@ -230,7 +239,7 @@ async def _draft_email(args: dict, ctx: ToolContext) -> ToolOutput:
     draft = mail.normalise(args)
     if not (draft["subject"] or draft["body"]):
         raise ToolFailure("An email needs a subject or a body.")
-    files = _conversation_files(ctx)
+    files = _conversation_files(ctx, draft["attach"])
     lowered = {n.casefold(): item for n, item in files.items()}
     attachments, problems = [], list(draft["problems"])
     for wanted in draft["attach"]:
@@ -369,8 +378,8 @@ CRAFT_SPECS: list[ToolSpec] = [
              }, ["subject", "body"]),
              _draft_email, "office", "Draft an email", timeout=60.0),
     ToolSpec("create_event",
-             "Make a calendar event (.ics) the user opens in Outlook or Apple Calendar, or imports into Google Calendar. Times "
-             "are the user's local time unless a zone is given.",
+             "Make a calendar event (.ics) the user opens in Outlook or Apple Calendar, or imports into Google "
+             "Calendar. Times are the user's local time unless a zone is given.",
              _schema({
                  "title": _STR, "start": {"type": "string", "description": "YYYY-MM-DDTHH:MM, or YYYY-MM-DD for a "
                                                                           "whole day"},

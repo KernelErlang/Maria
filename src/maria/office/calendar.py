@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 import re
 import uuid
 
+YEARS = (1971, 2199)        # local-time conversion fails outside these on some systems; no calendar needs more
 FREQUENCIES = {"daily": "DAILY", "weekly": "WEEKLY", "monthly": "MONTHLY", "yearly": "YEARLY"}
 
 
@@ -26,20 +27,24 @@ def _when(value) -> datetime | date | None:
     text = _s(value, 40)
     if not text:
         return None
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
-        return date.fromisoformat(text)
     try:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            day = date.fromisoformat(text)
+            return day if YEARS[0] <= day.year <= YEARS[1] else None
         moment = datetime.fromisoformat(text.replace("Z", "+00:00").replace(" ", "T", 1))
-    except ValueError:
+        if not YEARS[0] <= moment.year <= YEARS[1]:
+            return None
+        return moment if moment.tzinfo else moment.astimezone()    # naive: this computer's local time
+    except (ValueError, OverflowError, OSError):                   # OSError: Windows refuses some local times
         return None
-    return moment if moment.tzinfo else moment.astimezone()        # naive: this computer's local time
 
 
 def normalise(raw: dict) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     start = _when(raw.get("start"))
     if start is None:
-        raise EventError("The event needs a start, such as 2026-12-12T15:00 or 2026-12-12 for a whole day.")
+        raise EventError("The event needs a start between 1971 and 2199, such as 2026-12-12T15:00, or 2026-12-12 "
+                         "for a whole day.")
     all_day = bool(raw.get("all_day")) or not isinstance(start, datetime)
     end = _when(raw.get("end"))
     if all_day:

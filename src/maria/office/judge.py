@@ -1,12 +1,12 @@
-"""Choosing pictures by looking at them: a vision model judges the candidates for a slide.
+"""Choosing pictures by looking at them: a vision model judges the candidates for a slide or a document section.
 
 The judge is a vessel that can see: the one chosen in Workshop → Tools, then the Images (vision) route, then the
-conversation's own vessel if it can see. Local
-vessels are always allowed. A cloud vessel is used only if the conversation is unveiled or its provider already has the
-user's consent for this conversation, and never in a veiled conversation. Without one, pictures are chosen as before
-(the first usable free picture).
+conversation's own vessel if it can see. Local vessels are always allowed. A cloud vessel is used only if the
+conversation is unveiled or its provider already has the user's consent for this conversation, and never in a veiled
+conversation. Without one, pictures are chosen as before (the first usable free picture).
 
-The judge sees small copies of 2 to 4 candidates and the slide's subject, and answers which one fits best, or none.
+The judge sees small copies of up to 4 candidates and what the slide or section is about, and answers which one fits
+best, or none.
 """
 
 from __future__ import annotations
@@ -27,12 +27,12 @@ from maria.office.images import Picture
 
 Judge = Callable[[str, list[Picture]], Awaitable[tuple[int | None, str]]]
 
-PROMPT = """You choose the picture for one slide of a presentation.
-The slide is about: {context}
+PROMPT = """You choose the picture for one slide of a presentation, or one section of a document.
+It is about: {context}
 You will see {n} numbered candidate pictures. Judge each for:
-- relevance: does it clearly show what the slide is about?
+- relevance: does it clearly show what this part is about?
 - quality: sharp, well lit, well composed; no watermarks, borders, collages or large text;
-- fit: would it look good filling a wide 16:9 area, and is it suitable for any audience?
+- fit: would it look good shown large, and is it suitable for any audience?
 Reply with JSON only: {{"choice": <the number of the best picture, or 0 if none is good enough>, "reason": "<a few words>"}}"""
 
 
@@ -61,10 +61,16 @@ def parse_choice(reply: str, count: int) -> tuple[int | None, str]:
     else:
         choice = None
     if choice is None:
-        number = re.search(r"\b(?:choice|picture|number)?\s*[:#]?\s*([0-9])\b", text, re.I)
-        if not number:
+        # Prose instead of JSON: a named picture ("picture 2"), else "none", else a reply that is only a number.
+        # A stray digit ("none of the 4 fits") is never taken for a choice.
+        named = re.search(r"\b(?:choice|picture|number|option|image)\s*(?:is\s*)?[:#]?\s*([0-9])\b", text, re.I)
+        bare = re.fullmatch(r"\W*([0-9])\W*", text)
+        if named or (bare and not re.search(r"\bnone\b", text, re.I)):
+            choice = int((named or bare).group(1))
+        elif re.search(r"\b(?:none|no picture|neither)\b", text, re.I):
+            return None, "none was good enough"
+        else:
             raise ValueError("The judge's reply named no picture.")
-        choice = int(number.group(1))
     if choice == 0:
         return None, reason or "none was good enough"
     if not 1 <= choice <= count:
@@ -105,9 +111,10 @@ def make_judge(app, ref: str, *, redact: Callable[[str], str] | None = None, tim
 
     async def judge(context: str, pictures: list[Picture]) -> tuple[int | None, str]:
         content: list[dict] = [{"type": "text", "text": PROMPT.format(context=context[:300], n=len(pictures))}]
-        for number, picture in enumerate(pictures, 1):
+        small = await asyncio.gather(*(asyncio.to_thread(thumbnail, picture) for picture in pictures))
+        for number, url in enumerate(small, 1):
             content.append({"type": "text", "text": f"Picture {number}:"})
-            content.append({"type": "image_url", "image_url": {"url": thumbnail(picture)}})
+            content.append({"type": "image_url", "image_url": {"url": url}})
         async with gate:
             try:
                 reply = await asyncio.wait_for(

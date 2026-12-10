@@ -32,7 +32,7 @@ status: active
 | Choosing pictures by sight | Implemented | Unit tests: the reply parser, choose / reject all / fall back on failure, which vessel may look (cloud needs consent, never when veiled), and a whole turn in which a scripted vision vessel receives the candidates as images. **Not** run with a live vision model |
 | How to use Maria (in-app guide) | Implemented | Browser check: every entry point (?, F1, `/guide`, palette, welcome card, Workshop), all nine pages, the buttons that open the right place, a phone-sized screen |
 
-The suite has 172 tests (one runs only on Windows, one only with the open internet in CI) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: 170 passed and 2 skipped (Linux, Python 3.13).
+The suite has 174 tests (one runs only on Windows, one only with the open internet in CI) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: 172 passed and 2 skipped (Linux, Python 3.13).
 
 ## Known limits
 

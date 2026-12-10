@@ -140,6 +140,7 @@ class PictureFinder:
         self.allow_net = allow_net
         self.judge = judge                 # looks at the candidates and chooses (maria.office.judge), or None
         self.judgements: list[str] = []
+        self._downloads = asyncio.Semaphore(4)  # at most four picture downloads at once, across all slides
         self.allow_private = allow_private
         self.attachments = {name.casefold(): item for name, item in (attachments or {}).items()}
         self.client = client
@@ -164,7 +165,7 @@ class PictureFinder:
                 self.problems.append(f"No attached picture is called '{attachment}'.")
             else:
                 try:
-                    data, ext, w, h = normalise(item["data"])
+                    data, ext, w, h = await asyncio.to_thread(normalise, item["data"])
                     return Picture(data, ext, w, h, credit=f"{item['name']} (provided by you)")
                 except WebError as exc:
                     self.problems.append(f"{item['name']}: {exc}")
@@ -175,7 +176,9 @@ class PictureFinder:
             return None
         if url:
             try:
-                data, ext, w, h = normalise(await download(url, client=self.client, allow_private=self.allow_private))
+                async with self._downloads:
+                    raw = await download(url, client=self.client, allow_private=self.allow_private)
+                data, ext, w, h = await asyncio.to_thread(normalise, raw)
                 return Picture(data, ext, w, h, credit=f"Picture: {url}", source=url)
             except (WebError, httpx.HTTPError) as exc:
                 self.problems.append(f"{url}: {exc if isinstance(exc, WebError) else 'could not be downloaded'}")
@@ -186,20 +189,11 @@ class PictureFinder:
                 self.problems.append(str(exc))
                 return None
             wanted = 4 if self.judge else 1          # a judge chooses among a few; without one, the first will do
+            waiting = [c for c in candidates[:8] if c["url"] and c["url"] not in self._used]
             pool: list[tuple[dict, Picture]] = []
-            for candidate in candidates[:8]:
-                if len(pool) == wanted:
-                    break
-                if not candidate["url"] or candidate["url"] in self._used:
-                    continue
-                try:
-                    raw = await download(candidate["url"], client=self.client, allow_private=False,
-                                         agent=COMMONS_AGENT)
-                    data, ext, w, h = normalise(raw)
-                except (WebError, httpx.HTTPError):
-                    continue
-                pool.append((candidate, Picture(data, ext, w, h, credit=candidate["credit"],
-                                                source=candidate["page"])))
+            while waiting and len(pool) < wanted:  # fetched side by side, kept in search order
+                batch, waiting = waiting[:wanted - len(pool)], waiting[wanted - len(pool):]
+                pool += [got for got in await asyncio.gather(*(self._candidate(c) for c in batch)) if got]
             if not pool:
                 self.problems.append(f"No usable free picture was found for '{query}'.")
                 return None
@@ -220,6 +214,15 @@ class PictureFinder:
             self._used.add(candidate["url"])
             return picture
         return None
+
+    async def _candidate(self, candidate: dict) -> tuple[dict, Picture] | None:
+        try:
+            async with self._downloads:
+                raw = await download(candidate["url"], client=self.client, allow_private=False, agent=COMMONS_AGENT)
+            data, ext, w, h = await asyncio.to_thread(normalise, raw)
+        except (WebError, httpx.HTTPError):
+            return None
+        return candidate, Picture(data, ext, w, h, credit=candidate["credit"], source=candidate["page"])
 
     async def find_all(self, requests: dict[int, dict]) -> dict[int, Picture]:
         """Pictures for several slides at once (a few at a time, in slide order for Commons de-duplication)."""

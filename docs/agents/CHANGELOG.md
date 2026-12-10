@@ -8,6 +8,29 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-10: review before merging 1.2.0
+
+*Why:* the owner asked for every test and check, and for the necessary parts to be optimised, before merging.
+
+- Fixed: importing `agent/crafts.py` before `agent/tools.py` failed (an import loop that only worked one way round).
+  The shared tool types moved to `agent/toolkit.py`; `tools.py` re-exports them. New `test_imports.py` imports every
+  module first in a fresh interpreter.
+- Fixed: a quiz answer written as an option's text was read as a position ("4" among options 3, 4, 5, 6 marked "6").
+  Text now comes first, then letters, then numbers; "B) Paris" and "2. Paris" are understood.
+- Fixed: the picture judge took a stray digit in prose for a choice ("none of the 4 fits" chose picture 4). Its prompt
+  now fits document sections as well as slides.
+- Faster: picture candidates are downloaded side by side (at most four downloads at once) and decoded off the event
+  loop, as are the judge's thumbnails; only the files an email or a picture asks for are read from the store; Office
+  files are stored without compressing them a second time, off the event loop; a turn reads its conversation once.
+- Safer: the email card shows its mail link only if it is a `mailto:` link, and quiz and email cards check their data
+  (an imported conversation could carry anything); a mail link is limited by its encoded length (1,900 characters),
+  not by the body's letters; a backslash can no longer break a quoted name; events outside 1971 to 2199 are refused
+  instead of failing on some systems.
+- Verified: the full suite (172 passed, 2 skipped), `pyflakes`, `node --check`, `sh -n install.sh`; the browser run
+  again (each card, the quiz scored, the email card, every download); the downloaded files reopened (LibreOffice for
+  the document and workbook, Python's email parser for the draft, the event's lines checked); the import test seen
+  failing when the loop is put back.
+
 ## 2026-12-10: documents, workbooks, quizzes, emails, events, and pictures chosen by sight (1.2.0)
 
 *Why:* the owner asked for a picture-judging step with a model that can see, and for "almost anything" else useful,

@@ -38,7 +38,7 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
-.venv/bin/python -m pytest -q -p no:warnings           # 172 tests, no network or model needed (CI: Linux, Windows, macOS)
+.venv/bin/python -m pytest -q -p no:warnings           # 174 tests, no network or model needed (CI: Linux, Windows, macOS)
 .venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
 for f in src/maria/static/js/*.js; do node --check "$f"; done
 sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
@@ -55,6 +55,9 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
    (`src/maria/static/js/guide.js`) if a step or a label changed.
 
 ## Log (newest first; details in the changelog)
+
+- **2026-12-10**, review of 1.2.0: an import loop (`agent/toolkit.py` now holds the shared tool types), quiz answers
+  given as option text, the judge's prose replies; parallel picture downloads and lighter file handling.
 
 - **2026-12-10**: 1.2.0. Word documents, Excel workbooks (safe formulas only), quizzes taken in the chat, email
   drafts (never sent) and calendar events (`agent/crafts.py`, `src/maria/office/`); pictures chosen by sight with a

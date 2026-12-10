@@ -22,29 +22,32 @@ def _s(value, limit: int) -> str:
 
 
 def _indices(answer, options: list[str]) -> list[int]:
-    """Answers given as numbers (1-based or 0-based), letters, or the option's own text."""
+    """Answers given as the option's own text, a letter, or a number (counting from 1, or from 0 if a 0 appears).
+
+    Text comes first: in "What is 2 + 2?" with options 3, 4, 5, 6, the answer "4" is the option 4, not the fourth."""
     items = answer if isinstance(answer, list) else [answer]
-    found: list[int] = []
+    lowered = [o.casefold() for o in options]
+    exact: list[int] = []
+    numbers: list[int] = []
     for item in items:
-        index = None
         if isinstance(item, bool):
-            index = None
-        elif isinstance(item, (int, float)):
-            index = int(item)
-        elif isinstance(item, str):
-            token = item.strip()
-            if re.fullmatch(r"[A-Fa-f]", token):
-                index = ord(token.upper()) - ord("A")
-            elif re.fullmatch(r"\d+", token):
-                index = int(token)
-            else:
-                lowered = [o.casefold() for o in options]
-                index = lowered.index(token.casefold()) if token.casefold() in lowered else None
-        if index is not None:
-            found.append(index)
-    if found and all(1 <= i <= len(options) for i in found) and 0 not in found:
-        found = [i - 1 for i in found]               # 1-based, as people count
-    return sorted({i for i in found if 0 <= i < len(options)})
+            continue
+        if isinstance(item, (int, float)):
+            numbers.append(int(item))
+            continue
+        if not isinstance(item, str):
+            continue
+        token = item.strip()
+        marked = re.match(r"^\(?([A-Fa-f]|\d{1,2})[).:]\s*\S", token)     # "B) Paris", "2. Paris"
+        if token.casefold() in lowered:
+            exact.append(lowered.index(token.casefold()))
+        elif re.fullmatch(r"[A-Fa-f]", token) or (marked and marked.group(1).isalpha()):
+            exact.append(ord((marked.group(1) if marked else token).upper()) - ord("A"))
+        elif re.fullmatch(r"\d+", token) or marked:
+            numbers.append(int(marked.group(1) if marked else token))
+    if numbers and all(1 <= i <= len(options) for i in numbers) and 0 not in numbers:
+        numbers = [i - 1 for i in numbers]           # 1-based, as people count
+    return sorted({i for i in exact + numbers if 0 <= i < len(options)})
 
 
 def _question(raw) -> dict | None:

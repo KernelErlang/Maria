@@ -201,6 +201,15 @@ def snippet(text: str, query: str, width: int = 180) -> str:
     return ("…" if start else "") + piece + ("…" if end < len(text) else "")
 
 
+# Files that are zip archives already (Office documents): stored as they are.
+ALREADY_PACKED = frozenset({
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/zip",
+})
+
+
 class Store:
     """Thread-safe facade over one SQLite connection. Use ``":memory:"`` for dreams."""
 
@@ -681,7 +690,8 @@ class Store:
     # -- attachments ----------------------------------------------------
     def add_attachment(self, name: str, mime: str, data: bytes, text_preview: str = "") -> dict:
         attachment_id = new_id()
-        stored = b"z" + zlib.compress(data, 6) if not mime.startswith("image/") else b"r" + data
+        packed = mime.startswith("image/") or mime in ALREADY_PACKED      # compressing these again gains nothing
+        stored = b"r" + data if packed else b"z" + zlib.compress(data, 6)
         self._exec("INSERT INTO attachments(id, name, mime, size, data, text_preview, created) VALUES (?,?,?,?,?,?,?)",
                    (attachment_id, name[:200], mime, len(data), stored, text_preview[:400000], time.time()))
         return {"id": attachment_id, "name": name, "mime": mime, "size": len(data)}

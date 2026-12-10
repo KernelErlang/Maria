@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 ADDRESS = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
                      r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
-MAILTO_BODY = 1500          # mail programs (on Windows especially) cut long mailto links
+MAILTO_LIMIT = 1900         # characters in the whole link: mail programs (on Windows especially) cut longer ones
 
 
 def _line(value, limit: int) -> str:
@@ -35,7 +35,7 @@ def _addresses(value, problems: list[str]) -> list[str]:
         if not address or not ADDRESS.match(address):
             problems.append(f"'{raw}' is not an email address, so it was left out.")
             continue
-        name = re.sub(r'["<>]', "", name).strip()
+        name = re.sub(r'["<>\\]', "", name).strip()
         entry = f'"{name}" <{address}>' if name else address
         if entry not in found:
             found.append(entry)
@@ -72,15 +72,24 @@ def build_eml(draft: dict, attachments: list[tuple[str, str, bytes]] | None = No
 
 
 def mailto(draft: dict) -> tuple[str, bool]:
-    """A mailto: link, and whether the body had to be shortened to fit one."""
-    plain = [parseaddr(a)[1] for a in draft["to"]]
+    """A mailto: link, and whether the body had to be shortened to fit one.
+
+    The limit counts the link as sent, after encoding: a letter outside ASCII takes up to 12 characters there."""
+    head = "mailto:" + quote(",".join(parseaddr(a)[1] for a in draft["to"]), safe="@,") + "?" + \
+        f"subject={quote(draft['subject'])}"
+    for field in ("cc", "bcc"):
+        if draft[field]:
+            head += f"&{field}=" + quote(",".join(parseaddr(a)[1] for a in draft[field]), safe="@,")
     body = draft["body"]
-    shortened = len(body) > MAILTO_BODY
-    if shortened:
-        body = body[:MAILTO_BODY].rstrip() + "\n\n[…the rest is in the draft file]"
-    query = [f"subject={quote(draft['subject'])}", f"body={quote(body)}"]
-    if draft["cc"]:
-        query.append("cc=" + quote(",".join(parseaddr(a)[1] for a in draft["cc"])))
-    if draft["bcc"]:
-        query.append("bcc=" + quote(",".join(parseaddr(a)[1] for a in draft["bcc"])))
-    return "mailto:" + quote(",".join(plain), safe="@,") + "?" + "&".join(query), shortened
+    room = MAILTO_LIMIT - len(head) - len("&body=")
+    if len(quote(body)) <= room:
+        return f"{head}&body={quote(body)}", False
+    note = "\n\n[…the rest is in the draft file]"
+    keep, low, high = "", 0, len(body)
+    while low <= high:                                # the longest start of the body that still fits
+        middle = (low + high) // 2
+        if len(quote(body[:middle].rstrip() + note)) <= room:
+            keep, low = body[:middle].rstrip() + note, middle + 1
+        else:
+            high = middle - 1
+    return f"{head}&body={quote(keep)}", True
