@@ -37,7 +37,7 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
-.venv/bin/python -m pytest -q -p no:warnings           # 126 tests, no network or model needed (CI: Linux, Windows, macOS)
+.venv/bin/python -m pytest -q -p no:warnings           # 130 tests, no network or model needed (CI: Linux, Windows, macOS)
 .venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
 for f in src/maria/static/js/*.js; do node --check "$f"; done
 sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
@@ -54,6 +54,10 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
    (`src/maria/static/js/guide.js`) if a step or a label changed.
 
 ## Log (newest first; details in the changelog)
+
+- **2026-12-10**: 1.0.1. A user's Windows Python had SQLite < 3.43 (no FTS5 `contentless_delete`), so Maria closed at
+  once; then re-running the installer did not update her (pip skips a same-version URL). Both fixed; CI now tests
+  updates.
 
 - **2026-12-09**, after folder grants: CI on real Linux, Windows and macOS machines (tests, and the one-line
   installers end to end), which found and fixed a Windows installer bug and a macOS folder bug; the in-app guide

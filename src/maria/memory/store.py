@@ -220,7 +220,14 @@ class Store:
             self.db.execute("PRAGMA foreign_keys=ON")
             self.db.execute("PRAGMA secure_delete=ON")
             self.db.execute("PRAGMA trusted_schema=OFF")
-            self.db.executescript(_SCHEMA.replace("{fts_storage}", _COMPACT_STORAGE if COMPACT_FTS else ""))
+            try:
+                self.db.executescript(_SCHEMA.replace("{fts_storage}", _COMPACT_STORAGE if COMPACT_FTS else ""))
+            except sqlite3.OperationalError as exc:
+                # A SQLite that reports 3.43 but whose FTS5 lacks the option (some builds): use ordinary indexes
+                # rather than refuse to start. Tables already made are kept (IF NOT EXISTS).
+                if not COMPACT_FTS or "option" not in str(exc):
+                    raise
+                self.db.executescript(_SCHEMA.replace("{fts_storage}", ""))
             if self.meta("schema_version") is None:
                 self.set_meta("schema_version", str(SCHEMA_VERSION))
         if not memory:

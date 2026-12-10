@@ -75,3 +75,10 @@ def test_windows_installer_passes_no_double_quotes_to_programs():
     text = (ROOT / "install.ps1").read_text()
     snippets = re.findall(r"'-c',\s*'((?:[^']|'')*)'", text)
     assert snippets and all('"' not in code for code in snippets), snippets
+
+
+def test_running_an_installer_again_really_replaces_maria():
+    # pip skips a web address whose version is already installed, so both installers must force Maria herself to be
+    # reinstalled; otherwise an update silently changes nothing (as a user found).
+    assert "--force-reinstall --no-deps" in INSTALL_SH.read_text()
+    assert "'--force-reinstall', '--no-deps'" in (ROOT / "install.ps1").read_text()

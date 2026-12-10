@@ -239,3 +239,15 @@ def test_search_works_with_or_without_contentless_delete(tmp_path, monkeypatch, 
     db.delete_conversation(conversation["id"])
     assert db.search_episodes("clocktower") == []
     db.close()
+
+
+def test_a_sqlite_that_refuses_the_compact_option_still_opens(tmp_path, monkeypatch):
+    # Even when the version says 3.43+, a build whose FTS5 lacks the option must not stop her from starting.
+    from maria.memory import store as store_module
+    monkeypatch.setattr(store_module, "COMPACT_FTS", True)
+    monkeypatch.setattr(store_module, "_COMPACT_STORAGE", "content='', no_such_option=1, ")
+    db = Store(tmp_path / "maria.db")
+    conversation = db.create_conversation(title="Lanterns")
+    db.add_message(conversation["id"], "user", "The lanterns are lit at dusk")
+    assert db.search_messages("lanterns")
+    db.close()

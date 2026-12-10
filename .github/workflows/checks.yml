@@ -98,6 +98,16 @@ jobs:
           if ($LASTEXITCODE) { throw 'maria ask failed' }
           & $exe stop
           if (-not $server.WaitForExit(15000)) { throw 'the server did not stop' }
+      - name: Running it again really updates her
+        shell: powershell
+        run: |
+          $py = Join-Path $env:LOCALAPPDATA 'Programs\Maria\venv\Scripts\python.exe'
+          $file = & $py -c "import maria.cli as c; print(c.__file__)"
+          Add-Content -LiteralPath $file -Value '# stale'
+          Set-Location $env:RUNNER_TEMP
+          irm "https://raw.githubusercontent.com/$env:MARIA_REPO/$env:MARIA_REF/install.ps1" | iex
+          if (Select-String -LiteralPath $file -SimpleMatch '# stale' -Quiet) { throw 'the update kept the old code' }
+          & (Join-Path $env:LOCALAPPDATA 'Programs\Maria\bin\maria.cmd') --version
       - name: Uninstall removes only what it made
         shell: powershell
         run: |
@@ -145,6 +155,13 @@ jobs:
           sleep 2
           if curl -sf http://127.0.0.1:7801/api/ping; then echo "she did not rest"; exit 1; fi
           "$HOME/.local/share/maria-app/venv/bin/python" -c "from maria.paths import Paths, privacy_problems; p = Paths.resolve().ensure(); problems = privacy_problems(p); print(problems or 'private'); raise SystemExit(1 if problems else 0)"
+      - name: Running it again really updates her
+        run: |
+          file=$("$HOME/.local/share/maria-app/venv/bin/python" -c "import maria.cli as c; print(c.__file__)")
+          echo "# stale" >> "$file"
+          cd "$RUNNER_TEMP"
+          curl -fsSL "https://raw.githubusercontent.com/$MARIA_REPO/$MARIA_REF/install.sh" | sh
+          if grep -q "# stale" "$file"; then echo "the update kept the old code"; exit 1; fi
       - name: Uninstall removes only what it made
         run: |
           curl -fsSL "https://raw.githubusercontent.com/$MARIA_REPO/$MARIA_REF/install.sh" | sh -s -- --uninstall

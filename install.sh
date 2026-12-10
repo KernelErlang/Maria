@@ -184,8 +184,12 @@ pip_run() {
   else "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check "$@"
   fi
 }
-install_core() {    # a folder or URL is always rebuilt, so this also updates an install of the same version
-  if [ "$USE_UV" = 1 ]; then pip_run --upgrade --reinstall-package maria-agent "$1"; else pip_run --upgrade "$1"; fi
+install_core() {
+  # pip skips a web address whose version is already installed, so an update would change nothing: after installing
+  # (and upgrading what she needs), Maria herself is always reinstalled from the source.
+  if [ "$USE_UV" = 1 ]; then pip_run --upgrade --reinstall-package maria-agent "$1"
+  else pip_run --upgrade "$1" && pip_run --force-reinstall --no-deps "$1"
+  fi
 }
 if [ "$USE_UV" = 0 ]; then pip_run --upgrade pip >/dev/null 2>&1 || true; fi
 if ! install_core "$SPEC"; then
