@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maria-agent"
-version = "1.1.0"
+version = "1.2.0"
 description = "Maria: a local-first AI companion with a gothic, moonlit interface, long-term memory, model freedom and MCP plugins."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,6 +17,8 @@ dependencies = [
   "typer>=0.12",
   "rich>=13.7",
   "python-pptx>=1.0",
+  "python-docx>=1.1",
+  "XlsxWriter>=3.1",
 ]
 
 [project.optional-dependencies]

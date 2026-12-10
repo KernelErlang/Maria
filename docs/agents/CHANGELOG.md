@@ -8,6 +8,43 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-10: documents, workbooks, quizzes, emails, events, and pictures chosen by sight (1.2.0)
+
+*Why:* the owner asked for a picture-judging step with a model that can see, and for "almost anything" else useful,
+naming quizzes and mail.
+
+- `office/judge.py` and `office/images.py`: with a vessel that can see, `PictureFinder` gathers up to four Commons
+  candidates per picture and the vessel chooses one by number, or none (0). `vision_vessel` picks the vessel set in
+  `tools.picture_judge`, else the *Images* route, else her own vessel, and only one that supports images; a cloud one
+  only where the veil and consent allow it. A failed judge falls back to the first picture. Wikimedia requests carry a
+  descriptive User-Agent (`COMMONS_AGENT`). Workshop → Tools → *Vessel that judges pictures* lists only models that
+  can see (the model list now reports `vision`).
+- `agent/crafts.py` (new): the file-making tools in one place, `create_presentation` moved there from `tools.py`, and
+  five new ones, each offered only when recent messages are about it (`TOPICS`) and its setting is on (`SETTING`):
+  - `create_document` → `office/document.py`: Word files with python-docx (title block, themed headings, lists that
+    restart their numbering, shaded tables, quotes, pictures with credits, sources, header and page numbers).
+  - `create_spreadsheet` → `office/sheet.py`: Excel files with XlsxWriter. Text such as "1,200", "40%", "$3.50" and
+    ISO dates becomes real numbers and dates; only formulas that pass `safe_formula` are kept (D20); optional totals
+    (stored with their value) and a chart; printed landscape, one page wide.
+  - `create_quiz` → `office/quiz.py`: taken in the chat (checked in the page, with explanations and a score) and a
+    self-contained `.html` page with every text escaped.
+  - `draft_email` → `office/mail.py`: an `.eml` draft (marked unsent, attachments by file name, including a file made
+    in the same answer) and a `mailto:` link; header injection flattened; invalid addresses reported. No sending (D20).
+  - `create_event` → `office/calendar.py`: an `.ics` event (local times converted to UTC, all-day events, reminders,
+    simple repeats; text escaped and lines folded).
+- Delivery shared by all: the file is stored like an attachment and shown as a card (`chat.js`, `KINDS`); `save_to`
+  writes into a read-and-write folder with approval (`CREATION_SUFFIXES` now `.pptx .docx .xlsx .html`); the server
+  serves every made type as a download (`MADE_TYPES`). Her guides for each (`persona.py`), Workshop toggles, the
+  in-app guide, the README, `docs/PRIVACY.md`. Dependencies: python-docx and XlsxWriter.
+- Verified: `test_crafts.py` (21 tests; removing the formula guard or the quiz page's escaping makes 8 of them fail);
+  the full suite (170 passed, 2 skipped); documents and workbooks rendered with LibreOffice and inspected, which found
+  and fixed numbered lists running on across lists, totals shown as 0 by viewers that do not recalculate, a stray
+  decimal point in Excel's number format, and the print layout; a browser run with scripted models (`dev/stage.py`
+  now has a scenario for each): each card, the quiz taken and scored, the email card and its link, every download,
+  the quiz page opened offline with no network requests, and a phone-sized screen (which found the file card's button
+  squeezing the name; fixed). Not verified: a live model, a live vision model, Word, Excel, Outlook or a mail program
+  (LibreOffice and Chromium were used), and Wikimedia (this sandbox cannot reach it).
+
 ## 2026-12-10: presentations (1.1.0)
 
 - `office/slides.py`: decks drawn on blank 16:9 slides with shapes and text boxes (no template): 8 themes (colours and

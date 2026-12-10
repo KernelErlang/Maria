@@ -4,8 +4,9 @@ Maria is a local-first AI companion with a gothic, Bloodborne-inspired interface
 Astral Clocktower. It is a Python 3.11+ package (`maria-agent`, code in `src/maria/`): a FastAPI server, a vanilla-JS
 interface with no build step, and the `maria` command. She keeps long-term memory in one SQLite file plus an editable
 journal, talks to local or free cloud models, uses MCP servers, answers from a guarded notes folder with verified
-quotations, can divide large tasks among models by difficulty, and makes PowerPoint presentations. She may touch only the folders the user grants,
-each read only or read and write.
+quotations, can divide large tasks among models by difficulty, and makes PowerPoint presentations, Word documents,
+Excel workbooks, quizzes, email drafts and calendar events. She may touch only the folders the user grants, each read
+only or read and write.
 
 ## Read first
 
@@ -37,7 +38,7 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
-.venv/bin/python -m pytest -q -p no:warnings           # 151 tests, no network or model needed (CI: Linux, Windows, macOS)
+.venv/bin/python -m pytest -q -p no:warnings           # 172 tests, no network or model needed (CI: Linux, Windows, macOS)
 .venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
 for f in src/maria/static/js/*.js; do node --check "$f"; done
 sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
@@ -54,6 +55,10 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
    (`src/maria/static/js/guide.js`) if a step or a label changed.
 
 ## Log (newest first; details in the changelog)
+
+- **2026-12-10**: 1.2.0. Word documents, Excel workbooks (safe formulas only), quizzes taken in the chat, email
+  drafts (never sent) and calendar events (`agent/crafts.py`, `src/maria/office/`); pictures chosen by sight with a
+  vision vessel (`office/judge.py`).
 
 - **2026-12-10**: 1.1.0. Presentations: `create_presentation` makes PowerPoint decks (themes, shapes, charts, tables,
   notes, credited Commons pictures) from research, files or notes (`src/maria/office/`).

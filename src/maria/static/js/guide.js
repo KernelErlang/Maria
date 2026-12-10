@@ -381,6 +381,59 @@ export const GUIDE = [
         tip: 'Pictures come free from Wikimedia Commons, with their authors credited on the last slide. For long decks, give your model a context length of 32,000 or more in LM Studio.',
       },
       {
+        title: 'Let her choose pictures by looking at them',
+        steps: [
+          'In LM Studio, download a model that can see (its card shows an eye), for example **Qwen2.5-VL 7B** or **Gemma 3 12B**, and load it.',
+          'In Maria, click **Workshop**, then **Vessels**, and click **Seek local vessels**.',
+          'Click the **Tools** tab. In **Vessel that judges pictures**, choose that model.',
+          'That is all. When she makes a presentation or a document, she now looks at a few pictures for each place and picks the best one, or none if they are poor.',
+        ],
+        tip: 'If your main model can already see, she uses it by herself, and you can skip choosing one.',
+      },
+      {
+        title: 'Write a Word document',
+        steps: [
+          'Type for example: *Write a two-page report on solar panels for my home, as a Word document.* Or attach a file and say *Turn this into a report.*',
+          'Press **Enter** and wait while she researches and writes.',
+          'Click **Download** on the card under her answer, and open the file in Word (or Google Docs or LibreOffice).',
+        ],
+      },
+      {
+        title: 'Make a spreadsheet',
+        steps: [
+          'Type for example: *Make a spreadsheet of my monthly budget: rent 1200, food 300, travel 150, with a total and a chart.*',
+          'Press **Enter**. Click **Download** on the card, and open it in Excel.',
+        ],
+        tip: 'Totals and simple formulas work. For your safety, she never writes formulas that could reach the internet or run programs.',
+      },
+      {
+        title: 'Take a quiz',
+        steps: [
+          'Type for example: *Quiz me on the French Revolution, ten questions.* Or attach your study notes and say *Make a quiz from this.*',
+          'The quiz appears under her answer. Tick your answers.',
+          'Click **Check my answers**. Right answers turn green, wrong ones red, and each question shows why.',
+          'Click **Try again** to start over, or **Download the quiz page** to keep it or send it to someone.',
+        ],
+      },
+      {
+        title: 'Write an email (she never sends it)',
+        steps: [
+          'Type for example: *Write an email to ada@example.org thanking her for the meeting, and attach the presentation.*',
+          'Read the draft on the card under her answer.',
+          'Click **Open in my mail app**: your mail program opens with the email filled in. Check it, and press **Send** there yourself.',
+          'If you asked for an attachment, click **Download the draft** instead and open that file: it carries the attachment.',
+        ],
+        tip: 'Maria cannot send email and has no access to your mail account. Nothing leaves until you press Send yourself.',
+      },
+      {
+        title: 'Put something in your calendar',
+        steps: [
+          'Type for example: *Put my dentist appointment on Friday at 3pm in my calendar, with a reminder an hour before.*',
+          'Check the day and time shown on the card.',
+          'Click **Add to calendar**, then open the downloaded file: Outlook or Apple Calendar asks to add it. In Google Calendar, use Settings → Import.',
+        ],
+      },
+      {
         title: 'Change her look and her manner',
         steps: [
           '**Look:** Workshop → **Appearance**. Pick a theme, the text size and the effects.',

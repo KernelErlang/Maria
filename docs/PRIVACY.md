@@ -34,12 +34,18 @@ Data leaves your machine only in these cases:
 | A **cloud model** | The conversation's veil and your consent allow it (below) | The messages in the context window, the system prompt (her persona, your name, the date, the tool list), relevant memories if sharing them is allowed, and your attachments |
 | A **cloud model**, for notes | Only if you allow cloud vessels to see notes (off by default) | Note excerpts from her tools or grounded answers |
 | A **cloud embedding model** | Only if you choose one *and* allow cloud vessels to see notes | Note passages and search queries, for hybrid retrieval. Memory recall never uses a cloud embedder. |
-| **Wikimedia Commons**, or a picture's own site | When she makes a presentation with pictures, and the conversation is not veiled | The few search words for each picture, and ordinary requests to download them. Nothing from the conversation itself |
+| **Wikimedia Commons**, or a picture's own site | When she makes a presentation or a document with pictures, and the conversation is not veiled | The few search words for each picture, and ordinary requests to download them. Nothing from the conversation itself |
+| The **vessel that judges pictures** | When she chooses pictures by sight (on by default, if a vessel that can see is set) | Small copies of the candidate pictures and a line on what the slide or section is about. A local vessel may always look; a cloud vessel only where the conversation's veil and your consent allow the cloud; in a veiled conversation no pictures are fetched |
 | **DuckDuckGo** or your **SearXNG** | When she uses `web_search` | The search query |
 | The **website** in question | When she uses `fetch_url` | A normal page request |
 | An **MCP server** you bound | When she calls one of its tools, with your leave | The tool's arguments. What the server does next is up to it. |
 | A **cloud model**, for one part of a divided task | When a part's tier leads to a cloud vessel, under the same veil and consent | That part's instructions, your request, and the results of the parts it depends on (see below) |
 | A **provider's model list** | When you add a key or refresh a provider | Your API key, as authentication. No conversation is sent. |
+
+**Never sent by her:** email. `draft_email` makes a draft only; she has no way to send mail, and the draft leaves your
+machine only when you send it from your own mail program. A calendar event is a file you open; she adds nothing to
+any calendar herself. Workbooks keep only formulas that cannot reach outside the file (no links, no web functions, no
+links to other files), so a workbook she built from a web page cannot call out when you open it.
 
 A local model, whether on this machine or on your LAN, sees whatever it needs, and nothing more leaves through it.
 A *LiteLLM gateway* is treated as cloud, because it forwards to cloud providers.

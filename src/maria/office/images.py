@@ -136,8 +136,10 @@ class PictureFinder:
     """Finds the picture for each slide. Failures never stop a deck: they are reported, and the slide adapts."""
 
     def __init__(self, *, allow_net: bool, allow_private: bool = False, attachments: dict[str, dict] | None = None,
-                 client: httpx.AsyncClient | None = None):
+                 client: httpx.AsyncClient | None = None, judge=None):
         self.allow_net = allow_net
+        self.judge = judge                 # looks at the candidates and chooses (maria.office.judge), or None
+        self.judgements: list[str] = []
         self.allow_private = allow_private
         self.attachments = {name.casefold(): item for name, item in (attachments or {}).items()}
         self.client = client
@@ -155,7 +157,7 @@ class PictureFinder:
         if getattr(self, "_owns", False):
             await self.client.aclose()
 
-    async def find(self, *, attachment: str = "", url: str = "", query: str = "") -> Picture | None:
+    async def find(self, *, attachment: str = "", url: str = "", query: str = "", context: str = "") -> Picture | None:
         if attachment:
             item = self.attachments.get(attachment.strip().casefold())
             if item is None:
@@ -183,7 +185,11 @@ class PictureFinder:
             except WebError as exc:
                 self.problems.append(str(exc))
                 return None
-            for candidate in candidates[:4]:
+            wanted = 4 if self.judge else 1          # a judge chooses among a few; without one, the first will do
+            pool: list[tuple[dict, Picture]] = []
+            for candidate in candidates[:8]:
+                if len(pool) == wanted:
+                    break
                 if not candidate["url"] or candidate["url"] in self._used:
                     continue
                 try:
@@ -192,9 +198,27 @@ class PictureFinder:
                     data, ext, w, h = normalise(raw)
                 except (WebError, httpx.HTTPError):
                     continue
-                self._used.add(candidate["url"])
-                return Picture(data, ext, w, h, credit=candidate["credit"], source=candidate["page"])
-            self.problems.append(f"No usable free picture was found for '{query}'.")
+                pool.append((candidate, Picture(data, ext, w, h, credit=candidate["credit"],
+                                                source=candidate["page"])))
+            if not pool:
+                self.problems.append(f"No usable free picture was found for '{query}'.")
+                return None
+            chosen = 0
+            if self.judge is not None:
+                try:
+                    index, reason = await self.judge(context or query, [picture for _, picture in pool])
+                except Exception as exc:          # a judge that fails never costs the slide its picture
+                    self.problems.append(f"The pictures for '{query}' could not be judged ({exc}); the first was used.")
+                else:
+                    if index is None:
+                        self.judgements.append(f"'{query}': none of {len(pool)} was good enough ({reason}).")
+                        return None
+                    chosen = index
+                    self.judgements.append(f"'{query}': chose {index + 1} of {len(pool)}"
+                                           + (f" ({reason})." if reason else "."))
+            candidate, picture = pool[chosen]
+            self._used.add(candidate["url"])
+            return picture
         return None
 
     async def find_all(self, requests: dict[int, dict]) -> dict[int, Picture]:

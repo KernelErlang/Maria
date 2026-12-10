@@ -395,7 +395,9 @@ function context(body) {
 }
 
 // -- tools -----------------------------------------------------------------------------------------------------------------------
-function tools(body) {
+async function tools(body) {
+  await refreshModels();
+  const seeing = state.models.filter((m) => m.available && m.enabled !== false && m.vision);
   body.append(
     section('Her instruments',
       fieldRow('Notes', 'Search, read and (with your approval) write your notes.', bool('tools.notes')),
@@ -405,7 +407,16 @@ function tools(body) {
       fieldRow('SearXNG address', null, text('tools.searxng_url', { placeholder: 'http://localhost:8888', code: true })),
       fieldRow('Read web pages', null, bool('tools.fetch')),
       fieldRow('Calculator and clock', null, bool('tools.calculator')),
-      fieldRow('Presentations', 'She can make PowerPoint decks, offered when a conversation is about slides or a presentation. Pictures come from the web only when the conversation is not veiled.', bool('tools.presentations'))),
+      fieldRow('Presentations', 'She can make PowerPoint decks, offered when a conversation is about slides or a presentation. Pictures come from the web only when the conversation is not veiled.', bool('tools.presentations')),
+      fieldRow('Word documents', 'Reports, essays, letters and handouts (.docx).', bool('tools.documents')),
+      fieldRow('Spreadsheets', 'Excel workbooks (.xlsx). Only simple formulas are kept, so a web page cannot slip a harmful one in.', bool('tools.spreadsheets')),
+      fieldRow('Quizzes', 'Quizzes you take in the chat, from research, a file or your notes.', bool('tools.quizzes')),
+      fieldRow('Email drafts', 'She writes drafts you send from your own mail program. She cannot send mail.', bool('tools.email_drafts')),
+      fieldRow('Calendar events', 'Event files (.ics) that Outlook and Apple Calendar open, and Google Calendar imports.', bool('tools.calendar_events')),
+      fieldRow('Judge pictures by sight', 'For presentations and documents she looks at a few candidate pictures and chooses the best, or none. Local vessels always; a cloud one only with your consent.', bool('tools.judge_pictures')),
+      fieldRow('Vessel that judges pictures', seeing.length ? 'A model that can see. Blank: the Images route, then her own vessel if it can see.'
+        : 'No vessel that can see is ready. In LM Studio, load a vision model (such as Qwen2.5-VL 7B or Gemma 3 12B), then Seek local vessels.',
+      choose('tools.picture_judge', [{ value: '', label: 'Choose for me' }, ...seeing.map((m) => ({ value: m.ref, label: m.model }))]))),
     section('How she uses them',
       fieldRow('Tool calling', 'Auto: native tool calls where the model supports them, else a JSON protocol any model can follow (she switches by herself).',
         seg('tools.tool_mode', [{ value: 'auto', label: 'Auto' }, { value: 'native', label: 'Native' }, { value: 'json', label: 'JSON' }])),

@@ -156,6 +156,38 @@ class Scenario(BaseClient):
                             {"label": "Midnight", "text": "Wind the clock"}, {"label": "Dawn", "text": "Rest"}]},
                            {"layout": "closing", "title": "Good night"}],
                 "sources": [{"title": "The keepers' book", "url": "https://example.org/keepers"}]})
+        elif "quiz" in low:
+            yield call("create_quiz", {
+                "title": "The Clocktower", "description": "Three questions on the night watch.",
+                "questions": [{"type": "single", "question": "When is the clock wound?",
+                               "options": ["At dawn", "At midnight", "At noon"], "answer": 2,
+                               "explanation": "Always at the midnight bell."},
+                              {"type": "truefalse", "question": "The bell rope is mended monthly.", "answer": False,
+                               "explanation": "It is mended when it frays."},
+                              {"type": "multiple", "question": "Which are a keeper's duties?",
+                               "options": ["Oil the gears", "Wind the clock", "Sell tickets"], "answer": [1, 2]}]})
+        elif "email" in low:
+            yield call("draft_email", {"to": ["Ada <ada@example.org>"], "cc": ["keepers@example.org"],
+                                       "subject": "The midnight watch on Friday",
+                                       "body": "Dear Ada,\n\nCould you take the midnight watch on Friday? "
+                                               "The gears were oiled on Tuesday.\n\nWith thanks,\nMaria"})
+        elif "calendar" in low:
+            yield call("create_event", {"title": "Wind the great clock", "start": "2026-12-12T23:45",
+                                        "duration_minutes": 30, "location": "Astral Clocktower",
+                                        "reminders_minutes": [30], "repeat": "weekly", "repeat_count": 4})
+        elif "report" in low:
+            yield call("create_document", {
+                "title": "The Night Watch", "subtitle": "A short report", "theme": "ivory",
+                "sections": [{"heading": "Duties", "paragraphs": ["The keepers wind the clock at **midnight**."],
+                              "numbered": ["Wind the clock", "Oil the gears"]},
+                             {"heading": "Hours", "table": {"columns": ["Keeper", "Hours"],
+                                                            "rows": [["Ada", "6"], ["Lisbon watch", "4"]]}}]})
+        elif "budget" in low:
+            yield call("create_spreadsheet", {
+                "title": "Tower budget", "theme": "ivory",
+                "sheets": [{"name": "Costs", "columns": ["Item", "January", "February"],
+                            "rows": [["Oil", "$12.50", "$14.00"], ["Rope", 30, 0], ["Candles", "1,200", "1,150"]],
+                            "totals": True, "chart": {"type": "bar", "title": "Costs by month"}}]})
         elif "calc" in low:
             yield {"type": "reasoning", "text": "They want arithmetic. The calculator is surer than my memory."}
             yield call("calculate", {"expression": "12 * 7 + 3"})
