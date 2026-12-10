@@ -383,7 +383,7 @@ class Turn:
             self.mode = "normal"
         await app.mcp.refresh_if_stale()
         specs = app.tools.available(veil=self.conversation.get("veil", "ask"), locality=self.locality,
-                                    dream=self.dream, mode=self.mode) if use_tools else []
+                                    dream=self.dream, mode=self.mode, deck=self._about_slides()) if use_tools else []
         ctx = ToolContext(app, self.cid, veil=self.conversation.get("veil", "ask"), locality=self.locality,
                           dream=self.dream, unattended=self.req.unattended,
                           approve=lambda kind, payload: app.approvals.request(kind, payload, run=self.run))
@@ -394,6 +394,9 @@ class Turn:
         history, summary = self._history()
         cloud_redact = self.locality != "local" and settings.privacy.redact_secrets_to_cloud
         reserve = settings.context.reserve_output
+        if any(spec.name == "create_presentation" for spec in specs):
+            # A whole deck is written in one tool call: leave it room, or it would be cut off mid-way.
+            reserve = max(reserve, min(6144, window // 3))
         vision = supports_vision(model, app.router.model_info(ref))
 
         def plan_for(current_summary: str, items: list[dict], mode_now: str, budget_window: int):
@@ -674,6 +677,17 @@ class Turn:
                                    memory_block=memory_block, tools=[spec.name for spec in specs],
                                    veil=self.conversation.get("veil", "ask"), notes_root=notes_root,
                                    extra="\n\n".join(extra))
+
+    def _about_slides(self) -> bool:
+        """Is this conversation about a presentation? (Only then is the presentation tool offered.)"""
+        from maria.agent.tools import DECK_WORDS
+        recent = [self.user_text or ""]
+        try:
+            path = self.store.active_path(self.cid, leaf_id=self.user_message["id"])
+        except Exception:
+            path = []
+        recent += [plain_text(m.get("content")) for m in path if m.get("role") == "user"][-4:]
+        return any(DECK_WORDS.search(text or "") for text in recent)
 
     async def _web_preface(self, specs: list[ToolSpec], ctx: ToolContext) -> str:
         step = self._new_step()

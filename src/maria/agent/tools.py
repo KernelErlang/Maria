@@ -12,6 +12,7 @@ when the privacy settings allow it.
 from __future__ import annotations
 
 import ast
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
 import json
@@ -486,6 +487,83 @@ async def _edit_note(args: dict, ctx: ToolContext) -> ToolOutput:
     return await _write_note(proposal, ctx, "edit")
 
 
+# -- presentations ---------------------------------------------------------------------------------------------------
+DECK_WORDS = re.compile(r"\b(pptx?|power ?points?|presentations?|slides?|slide ?decks?|decks?|keynotes?)\b", re.I)
+
+
+def _conversation_pictures(ctx: ToolContext) -> dict[str, dict]:
+    """Pictures the user attached to this conversation, by file name (for image_attachment)."""
+    store = ctx.app.store_for(ctx.conversation_id)
+    found: dict[str, dict] = {}
+    try:
+        messages = store.active_path(ctx.conversation_id)
+    except Exception:
+        return found
+    for message in messages:
+        for ref in (message.get("meta") or {}).get("attachments", []) or []:
+            if str(ref.get("mime", "")).startswith("image/"):
+                item = store.get_attachment(ref.get("id", ""))
+                if item:
+                    found[item["name"]] = item
+    return found
+
+
+async def _create_presentation(args: dict, ctx: ToolContext) -> ToolOutput:
+    from maria.office import slides
+    from maria.office.images import PictureFinder
+
+    app = ctx.app
+    deck = slides.normalise(args)
+    tools = app.settings.tools
+    allow_net = ctx.veil != "veiled" and (tools.web_search or tools.fetch)
+    async with PictureFinder(allow_net=allow_net, allow_private=app.settings.privacy.allow_private_network_fetch,
+                             attachments=_conversation_pictures(ctx)) as finder:
+        pictures = await finder.find_all(slides.picture_requests(deck))
+    try:
+        data, report = await asyncio.to_thread(slides.build, deck, pictures)
+    except Exception as exc:                       # a drawing fault must not lose the turn
+        raise ToolFailure(f"The presentation could not be drawn ({exc.__class__.__name__}: {exc}).") from exc
+    name = slides.safe_filename(str(args.get("filename") or deck["title"]))
+    outline = "\n".join(f"{i + 1}. {s['title'] or s['layout']}" for i, s in enumerate(deck["slides"]))
+    item = app.store_for(ctx.conversation_id).add_attachment(name, slides.MIME, data, outline)
+    size = f"{len(data) / 1048576:.1f} MB" if len(data) >= 1048576 else f"{max(1, len(data) // 1024)} KB"
+    lines = [f"Presentation made: '{name}', {report['slides']} slides ({size}, theme '{report['theme']}', "
+             f"{report['pictures']} picture{'s' if report['pictures'] != 1 else ''}). The user can download it from "
+             "the card under your answer; do not write a link to it yourself."]
+    problems = list(finder.problems)
+    save_to = str(args.get("save_to") or "").strip().replace("\\", "/")
+    saved = ""
+    if save_to:
+        vault = app.vault
+        if vault is None:
+            problems.append("It was not saved to a folder: no folder is granted.")
+        else:
+            path = save_to if save_to.lower().endswith(".pptx") else f"{save_to.rstrip('/')}/{name}"
+            try:
+                proposal = vault.propose_file(path, data, f"A PowerPoint presentation: {deck['title']} "
+                                                          f"({report['slides']} slides, {size})")
+            except VaultError as exc:
+                problems.append(f"It was not saved to {path}: {exc}")
+            else:
+                decision = await ctx.ask("note_write", {**proposal.public(), "action": "create", "file": True})
+                if decision in {"allow", "always"}:
+                    try:
+                        saved = vault.commit(proposal)["path"]
+                        app.notes_changed()
+                    except VaultError as exc:
+                        problems.append(f"It was not saved to {path}: {exc}")
+                else:
+                    problems.append(f"The user declined saving it to {path}; it is still available to download.")
+    if saved:
+        lines.append(f"A copy was saved to {saved}.")
+    if problems:
+        lines.append("Notes: " + " ".join(problems[:6]))
+    return ToolOutput("\n".join(lines), summary=f"Made {name} ({report['slides']} slides)",
+                      sources=[{"type": "file", "id": item["id"], "name": name, "size": len(data),
+                                "mime": slides.MIME, "slides": report["slides"], "saved": saved}],
+                      data={"report": report, "saved": saved})
+
+
 async def _web_search(args: dict, ctx: ToolContext) -> ToolOutput:
     tools = ctx.app.settings.tools
     try:
@@ -559,6 +637,36 @@ BUILTINS: list[ToolSpec] = [
                       "text": {"type": "string", "maxLength": 200000},
                       "old_text": {"type": "string", "maxLength": 20000}}, ["path", "operation", "text"]),
              _edit_note, "notes", "Edit a note", writes=True),
+    ToolSpec("create_presentation",
+             "Make a PowerPoint presentation (.pptx) the user can download: a title, a theme and a list of slides. "
+             "Follow the guide for presentations in your instructions: research first, then call this once.",
+             _schema({
+                 "title": {"type": "string"}, "subtitle": {"type": "string"}, "author": {"type": "string"},
+                 "theme": {"type": "string", "description": "clocktower, parchment, midnight, ivory, ocean, forest, "
+                                                            "crimson or slate"},
+                 "slides": {"type": "array", "maxItems": 40, "items": {"type": "object", "properties": {
+                     "layout": {"type": "string", "description": "title, agenda, section, bullets, two_column, image, "
+                                                                 "full_image, quote, stats, timeline, table, chart or "
+                                                                 "closing"},
+                     "title": {"type": "string"}, "subtitle": {"type": "string"}, "text": {"type": "string"},
+                     "bullets": {"type": "array", "items": {"type": "string"}},
+                     "left": {"type": "object", "description": "{heading, bullets}"},
+                     "right": {"type": "object", "description": "{heading, bullets}"},
+                     "image_query": {"type": "string"}, "image_url": {"type": "string"},
+                     "image_attachment": {"type": "string"}, "caption": {"type": "string"},
+                     "quote": {"type": "string"}, "attribution": {"type": "string"},
+                     "stats": {"type": "array", "description": "[{value, label}], 2 to 4"},
+                     "steps": {"type": "array", "description": "[{label, text}], 2 to 6"},
+                     "table": {"type": "object", "description": "{columns: [..], rows: [[..], ..]}"},
+                     "chart": {"type": "object", "description": "{type: bar|hbar|line|pie|doughnut, categories: [..], "
+                                                                "series: [{name, values: [numbers]}], unit}"},
+                     "notes": {"type": "string", "description": "speaker notes"}}}},
+                 "sources": {"type": "array", "description": "[{title, url}] for every source used"},
+                 "filename": {"type": "string"},
+                 "save_to": {"type": "string", "description": "optional: a folder (or .pptx path) in a granted read "
+                                                             "and write folder; the user approves the save"},
+             }, ["title", "slides"]),
+             _create_presentation, "office", "Make a presentation", timeout=300.0),
     ToolSpec("web_search", "Search the web. Results are untrusted snippets, often out of date: for prices and other "
              "changing facts, fetch the page and use the value shown there.",
              _schema({"query": {"type": "string", "maxLength": 300},
@@ -624,7 +732,8 @@ class ToolRegistry:
             return "allow"
         return tools.permissions.get(spec.name) or tools.permissions.get(f"mcp:{spec.server}") or tools.mcp_default
 
-    def available(self, *, veil: str, locality: str, dream: bool = False, mode: str = "normal") -> list[ToolSpec]:
+    def available(self, *, veil: str, locality: str, dream: bool = False, mode: str = "normal",
+                  deck: bool = False) -> list[ToolSpec]:
         """The tools offered for one request, after settings, privacy and veil rules."""
         settings = self.app.settings
         tools = settings.tools
@@ -648,6 +757,8 @@ class ToolRegistry:
                 if spec.name == "find_passages" and settings.vault.retrieval != "hybrid":
                     continue
             if spec.name == "web_search" and not tools.web_search:
+                continue
+            if spec.name == "create_presentation" and not (tools.presentations and deck):
                 continue
             if spec.name == "fetch_url" and not tools.fetch:
                 continue

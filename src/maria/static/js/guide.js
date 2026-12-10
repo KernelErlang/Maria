@@ -369,6 +369,18 @@ export const GUIDE = [
         tip: 'Some tools need a free helper program (Node.js or uv). Maria tells you which one if it is missing.',
       },
       {
+        title: 'Make a presentation (PowerPoint)',
+        steps: [
+          'Type what you want, for example: *Make a presentation about the history of lighthouses*. Or attach a PDF or Word file with the **paperclip** and type: *Turn this into a presentation.*',
+          'Press **Enter**. She searches the web and reads the best pages first, so this can take a few minutes.',
+          'When she is done, a card with the file name appears under her answer. Click **Download**.',
+          'Open the file with PowerPoint (or Google Slides, Keynote or LibreOffice). Speaker notes are under each slide.',
+          'Want changes? Just say so, for example: *Use the ivory theme, and add a slide about the keepers.* She makes a new version.',
+          'To keep a copy in one of your folders, say: *Save it to Maria_notes/Decks*. The folder must be **Read & write**, and you click **Seal it** to allow it.',
+        ],
+        tip: 'Pictures come free from Wikimedia Commons, with their authors credited on the last slide. For long decks, give your model a context length of 32,000 or more in LM Studio.',
+      },
+      {
         title: 'Change her look and her manner',
         steps: [
           '**Look:** Workshop → **Appearance**. Pick a theme, the text size and the effects.',

@@ -154,6 +154,10 @@ class Library:
         vault, inner = self._split(path)
         return self._labelled(vault, vault.propose_create(inner, content))
 
+    def propose_file(self, path: str, data: bytes, description: str) -> ChangeProposal:
+        vault, inner = self._split(path)
+        return self._labelled(vault, vault.propose_file(inner, data, description))
+
     def propose_edit(self, path: str, operation: str, text: str, old_text: str | None = None) -> ChangeProposal:
         vault, inner = self._split(path)
         return self._labelled(vault, vault.propose_edit(inner, operation, text, old_text))

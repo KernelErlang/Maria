@@ -8,6 +8,27 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-10: presentations (1.1.0)
+
+- `office/slides.py`: decks drawn on blank 16:9 slides with shapes and text boxes (no template): 8 themes (colours and
+  fonts), 13 layouts (title, agenda, section, bullets, two_column, image, full_image, quote, stats, timeline, table,
+  chart, closing) and an automatic sources and picture-credits slide; native charts and tables; speaker notes; text
+  sized to its box (`fit_size`) and long lists continued on the next slide; `normalise` repairs any description a
+  model writes. *Why:* the owner asked that she make PPT files with shapes, themes, fonts and pictures from the net,
+  from deep research or from files.
+- `office/images.py`: pictures from Wikimedia Commons (free licences, author and licence credited), a URL she found,
+  or a picture the user attached; every download through `web._check_public`, size-capped, opened with Pillow,
+  shrunk and re-encoded. No web pictures in a veiled conversation.
+- The `create_presentation` tool (`tools.py`), offered only when the recent conversation mentions slides, a deck or a
+  presentation (`DECK_WORDS`), with `DECK_GUIDE` in her instructions (research first, then design) and a larger answer
+  reserve so a whole deck is not cut off. The file is stored like an attachment and offered as a download card;
+  `save_to` writes a copy into a read-and-write folder with approval (`Vault.propose_file`: `.pptx` only, new files
+  only). Her window allows downloads (`ALLOW_DOWNLOADS`). Setting: `tools.presentations`.
+- Verified: unit tests (20, one live test that runs only in CI with the open internet), decks rendered through
+  LibreOffice and inspected in several themes (fixes: lead text overlap, credit and footer collision, stray chart
+  titles, pie labels), and a browser run: the card appears and Download saves a .pptx that opens. Not verified: a live
+  model writing a deck; PowerPoint itself (LibreOffice rendered the checks); this sandbox cannot reach Wikimedia.
+
 ## 2026-12-10: changing facts from the web are confirmed or marked (1.0.2)
 
 - A user asked a game's price with the Web mode: she cited the right store page but gave a stale number (from a

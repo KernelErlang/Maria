@@ -191,6 +191,7 @@ class ToolSettings(_Model):
     searxng_url: str = ""
     fetch: bool = True
     calculator: bool = True
+    presentations: bool = True          # make PowerPoint decks (offered when a conversation is about slides)
     max_iterations: int = Field(12, ge=1, le=50)
     tool_mode: Literal["auto", "native", "json"] = "auto"
     mcp_default: Literal["ask", "allow"] = "ask"

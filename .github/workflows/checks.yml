@@ -35,7 +35,9 @@ jobs:
         run: python -m pip install -e ".[dev,pdf]" pyflakes
       - name: Lint
         run: python -m pyflakes src tests dev
-      - name: Tests
+      - name: Tests (including a live picture search on Wikimedia Commons)
+        env:
+          MARIA_LIVE_NET: "1"
         run: python -m pytest -q -p no:warnings
       - name: Interface scripts parse
         if: runner.os == 'Linux'

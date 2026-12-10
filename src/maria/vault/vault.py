@@ -36,6 +36,9 @@ from maria.paths import ensure_private_dir
 MAX_NOTE_BYTES = 1024 * 1024
 MAX_NOTES = 10_000
 NOTE_SUFFIXES = (".md", ".markdown", ".txt")
+# Documents she makes (never reads as notes): only new files, only in folders granted read and write, with approval.
+CREATION_SUFFIXES = (".pptx",)
+MAX_CREATION_BYTES = 64 * 1024 * 1024
 _IS_WINDOWS = os.name == "nt"
 _NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 _BINARY = getattr(os, "O_BINARY", 0)
@@ -69,6 +72,7 @@ class ChangeProposal:
     original: bytes | None = None
     folder: str = ""                 # the granted folder's label, when several folders are granted
     root: str = ""                   # the folder it was previewed in: it may be committed there and nowhere else
+    blob: bytes | None = None        # a document she made (written as bytes), instead of note text
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
 
     @property
@@ -77,7 +81,8 @@ class ChangeProposal:
 
     def public(self) -> dict:
         return {"id": self.id, "path": self.full_path, "operation": self.operation, "diff": self.diff,
-                "new_file": self.before is None, "bytes": len(self.after.encode("utf-8"))}
+                "new_file": self.before is None,
+                "bytes": len(self.blob) if self.blob is not None else len(self.after.encode("utf-8"))}
 
 
 def blocked_name(name: str) -> bool:
@@ -180,7 +185,7 @@ class Vault:
             raise VaultError(f"This account has no permission to write in '{self.label}', so nothing was changed.")
 
     # -- paths -----------------------------------------------------------
-    def clean(self, path: str) -> tuple[str, ...]:
+    def clean(self, path: str, suffixes: tuple[str, ...] | None = None) -> tuple[str, ...]:
         if not isinstance(path, str) or not path.strip() or "\x00" in path or len(path) > 4096:
             raise VaultError("Give a relative note path, such as 'Projects/Plan.md'.")
         normalised = path.strip().replace("\\", "/")
@@ -189,8 +194,9 @@ class Vault:
         if (normalised.startswith("/") or windows.drive or windows.root or ":" in path
                 or any(part in {"", ".", ".."} for part in parts) or any(blocked_name(part) for part in parts)):
             raise VaultError("Only plain relative paths inside the notes folder are allowed.")
-        if Path(parts[-1]).suffix.casefold() not in self.suffixes:
-            raise VaultError(f"Only note files ({', '.join(self.suffixes)}) can be used.")
+        allowed = suffixes or self.suffixes
+        if Path(parts[-1]).suffix.casefold() not in allowed:
+            raise VaultError(f"Only note files ({', '.join(allowed)}) can be used.")
         return parts
 
     def _check_root(self) -> None:
@@ -398,6 +404,32 @@ class Vault:
         return ChangeProposal(normalised, "create", None, content, _diff(normalised, None, content),
                               root=str(self.root))
 
+    def propose_file(self, path: str, data: bytes, description: str) -> ChangeProposal:
+        """A new document she made (a presentation), to be written as bytes once approved. Never overwrites."""
+        self._require_write()
+        parts = self.clean(path, CREATION_SUFFIXES)
+        if not isinstance(data, bytes) or not data or len(data) > MAX_CREATION_BYTES:
+            raise VaultError("That document is empty or larger than 64 MB.")
+        self._check_root()
+        probe = self.root
+        for part in parts[:-1]:
+            probe = probe / part
+            try:
+                info = probe.lstat()
+            except FileNotFoundError:
+                break
+            if _is_link(info) or not stat.S_ISDIR(info.st_mode):
+                raise VaultError("A folder on that path is a link or not a folder.")
+        try:
+            self.root.joinpath(*parts).lstat()
+            raise VaultError("A file already exists there; choose another name.")
+        except FileNotFoundError:
+            pass
+        normalised = "/".join(parts)
+        summary = description.strip() + "\n"
+        return ChangeProposal(normalised, "create", None, summary, _diff(normalised, None, summary),
+                              root=str(self.root), blob=data)
+
     def propose_edit(self, path: str, operation: str, text: str, old_text: str | None = None) -> ChangeProposal:
         self._require_write()
         parts = self.clean(path)
@@ -435,8 +467,13 @@ class Vault:
         self._require_write()          # checked again: the grant may have changed while the user decided
         if proposal.root and proposal.root != str(self.root):
             raise VaultError("The granted folders changed since this change was previewed; nothing was written.")
-        parts = self.clean(proposal.path)
-        data = self._encode(proposal.after)
+        if proposal.blob is not None:
+            if proposal.before is not None:
+                raise VaultError("Documents she makes are only ever new files.")
+            parts, data = self.clean(proposal.path, CREATION_SUFFIXES), proposal.blob
+        else:
+            parts = self.clean(proposal.path)
+            data = self._encode(proposal.after)
         try:
             if proposal.before is None:
                 target = self._walk_dirs(parts, create=True)

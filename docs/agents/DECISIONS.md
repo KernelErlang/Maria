@@ -79,3 +79,10 @@ Windows or macOS should name the CI run that supports it.
 words of each button in bold, where to find it, and a button that goes there. It is plain English with none of her
 gothic vocabulary except where the screen itself uses it. When a label changes, the guide changes with it.
 
+**D18. Decks are drawn, not templated, and described as data.** The model writes a small description (a theme and
+slides with layouts and content) and Python draws every slide with python-pptx on blank pages. A model cannot place
+shapes reliably, but it can describe slides; drawing in code gives consistent design, fitted text and real charts.
+`normalise` accepts rough descriptions, because local models make small mistakes. Pictures come from Wikimedia
+Commons because it needs no key and every picture carries a licence and an author to credit. The tool is offered only
+when the conversation is about slides, because its description and guide cost tokens on every request.
+
