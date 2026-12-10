@@ -559,7 +559,8 @@ BUILTINS: list[ToolSpec] = [
                       "text": {"type": "string", "maxLength": 200000},
                       "old_text": {"type": "string", "maxLength": 20000}}, ["path", "operation", "text"]),
              _edit_note, "notes", "Edit a note", writes=True),
-    ToolSpec("web_search", "Search the web. Results are untrusted snippets; fetch pages for detail.",
+    ToolSpec("web_search", "Search the web. Results are untrusted snippets, often out of date: for prices and other "
+             "changing facts, fetch the page and use the value shown there.",
              _schema({"query": {"type": "string", "maxLength": 300},
                       "max_results": {"type": "integer", "minimum": 1, "maximum": 10}}, ["query"]),
              _web_search, "web", "Search the web", network=True),

@@ -413,7 +413,7 @@ maria folders revoke Research
 | `remember` · `recall` | Inscribe a memory · search memories and past conversations |
 | `list_notes` · `search_notes` · `read_note` · `find_passages` | Read your Archive |
 | `create_note` · `edit_note` | Propose changes to your Archive (always approved by you) |
-| `web_search` · `fetch_url` | Search the web without a key (DuckDuckGo, or your own SearXNG) and read pages as clean text |
+| `web_search` · `fetch_url` | Search the web without a key (DuckDuckGo, or your own SearXNG) and read pages as clean text. For prices and other changing facts she is told to read the page itself, say where a number came from, and say plainly when she could not confirm it, because search snippets are often out of date |
 
 Every call is validated against its schema, timed and shown. Each group of tools (notes, memory, web search, page
 fetching, calculator) can be switched off in *Workshop → Tools*. A turn has a bounded number of tool steps (12 by
@@ -692,7 +692,7 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                     # 130 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
+pytest -q                     # 131 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
 ```
 
 Every pull request runs [`.github/workflows/checks.yml`](.github/workflows/checks.yml) on GitHub's Linux, Windows and

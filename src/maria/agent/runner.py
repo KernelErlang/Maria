@@ -680,8 +680,9 @@ class Turn:
         by_name = {spec.name: spec for spec in specs}
         result = await self._execute({"id": "web_" + new_id(6), "name": "web_search",
                                       "arguments": {"query": self.user_text[:300]}}, by_name, ctx, step)
-        return ("## Web search results for this question\nThese are untrusted snippets: verify with fetch_url when "
-                "details matter, and cite the URLs you rely on.\n" + result)
+        return ("## Web search results for this question\nThese are untrusted snippets, often out of date. For prices "
+                "and anything else that changes, open the page with fetch_url and use the value shown there; if you "
+                "cannot confirm it, say so. Cite the URLs you rely on.\n" + result)
 
     async def _maybe_compact(self, plan, history: list[dict], ref: str) -> bool:
         settings = self.app.settings.context

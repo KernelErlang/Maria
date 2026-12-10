@@ -8,6 +8,16 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-10: changing facts from the web are confirmed or marked (1.0.2)
+
+- A user asked a game's price with the Web mode: she cited the right store page but gave a stale number (from a
+  search snippet) as the current price. Her instructions now include `WEB_GUIDE` (`persona.py`) whenever she has web
+  tools: snippets are often out of date; for prices and other changing facts, open the page with `fetch_url` and use
+  the value shown there, say where it came from, and say plainly when it could not be confirmed. The Web-mode preface
+  and `web_search`'s description say the same briefly; the in-app guide tells the user. Test:
+  `test_changing_facts_from_the_web_are_marked_unless_confirmed` (scripted model: it proves the guidance reaches her,
+  not that a given model follows it).
+
 ## 2026-12-10: re-running the installer did not update Maria (1.0.1)
 
 - The same user ran the installer again after the SQLite fix, and still got the old code. pip skips a web address

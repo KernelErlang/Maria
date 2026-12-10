@@ -416,3 +416,27 @@ def test_parsers_and_calculator():
     for bad in ("__import__('os')", "9**9**9", "factorial(10000)", "open('x')"):
         with pytest.raises((ValueError, SyntaxError)):
             calculate(bad)
+
+
+def test_changing_facts_from_the_web_are_marked_unless_confirmed(make_app, monkeypatch):
+    # A user asked a price: she gave a stale number from a search snippet as fact. With web tools she is now told to
+    # read the value from the page itself, say where it came from, and say plainly when she could not confirm it.
+    from maria.agent import tools as tools_module
+    from maria.persona import WEB_GUIDE, build_system_prompt
+
+    async def fake_search(query, **kwargs):
+        return [{"title": "Lantern Oil on the Store", "url": "https://store.example/lantern-oil",
+                 "snippet": "Lantern Oil: 2,290 coins"}]
+    monkeypatch.setattr(tools_module, "web_search", fake_search)
+    client = Scripted([text("In a search snippet it was 2,290 coins; I could not confirm the current price.")])
+    app = make_app({"local": client})
+
+    async def scenario():
+        conversation = app.new_conversation()
+        await turn(app, conversation["id"], "/web what does lantern oil cost?")
+        system = client.calls[0]["messages"][0]["content"]
+        assert WEB_GUIDE in system and "could not confirm the" in system
+        assert "often out of date" in system and "Lantern Oil: 2,290 coins" in system      # the web preface
+    asyncio.run(scenario())
+    assert "Facts from the web" not in build_system_prompt({}, tools=["calculate"])        # only with web tools
+    assert WEB_GUIDE in build_system_prompt({}, tools=["web_search", "fetch_url"])

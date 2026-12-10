@@ -247,7 +247,7 @@ export const GUIDE = [
         steps: [
           '**No tools:** she just talks, from what she knows. Fast and simple.',
           '**Notes:** she answers from your notes, with exact quotes (see *Your notes and folders*).',
-          '**Web:** she searches the internet first, and tells you which pages she used.',
+          '**Web:** she searches the internet first, and tells you which pages she used. For prices and other things that change, she reads the page itself and tells you where each number came from. If she could not confirm one, she says so: check the store before you buy.',
           '**Divide:** for a big job with many parts. She splits it into small tasks, sends the hardest ones to your strongest model first and the easy ones to lighter models, then puts everything together.',
         ],
       },
