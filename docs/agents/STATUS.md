@@ -52,6 +52,10 @@ The suite has 126 tests (one runs only on Windows) and needs no network or model
 
 ## Next steps
 
+0. Make a start-up failure visible when she is opened from a shortcut (it hides the console, so an error looks like
+   "opens and closes at once"): show a message box on Windows, or log to a file and say where. Found when a user's
+   old SQLite broke the archive (fixed 2026-12-10).
+
 1. Create `main`, open or merge the pull request, and make `main` the default branch: the one-line installers fetch from `main`.
 2. Open Maria from the Windows shortcut on a real desktop (CI cannot click): her own window, the tray of the console.
 3. Open `Maria.app` on a real Mac: her own window and the Dock icon.

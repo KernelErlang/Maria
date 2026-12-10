@@ -8,6 +8,15 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-10: Maria opened and closed at once on a user's Windows laptop (this fix)
+
+- Their Python bundled a SQLite older than 3.43, which has no FTS5 `contentless_delete`, so opening the archive failed
+  with `OperationalError: contentless_delete` and the shortcut's hidden window closed at once. The search tables are
+  now ordinary ones (keeping their own copy of the text) when SQLite is older; `store.COMPACT_FTS` decides.
+  *Why CI missed it:* GitHub's runners ship a recent Python and SQLite. Test: `test_search_works_with_or_without_
+  contentless_delete`, run in both forms. The hidden-console behaviour of the shortcut is still a weakness: an error
+  at start-up is invisible (see STATUS, next steps).
+
 ## 2026-12-09: checks on real machines, and How to use Maria (`26e3277` to the guide commit)
 
 - `.github/workflows/checks.yml`: the tests on Linux, Windows and macOS, and the one-line installers end to end on
