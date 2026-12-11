@@ -90,8 +90,10 @@ DECK_GUIDE = """Making a presentation (`create_presentation`):
    the user attached. Use pictures on the title slide and on 2 to 5 others.
 5. Pick a theme that suits the subject: clocktower (dark gold), midnight, ocean or crimson (dark); ivory, slate,
    parchment or forest (light).
-6. Fill `sources` with every source, write speaker `notes` for each content slide, then call the tool once. Then
-   tell the user, in a few lines, what the deck covers; the file appears as a download card under your answer.
+6. Fill `sources` with every source you actually read, with its real address; never invent one or use a placeholder
+   such as example.com (with no sources, leave it empty). Write speaker `notes` for each content slide, then call the
+   tool once. Then tell the user, in a few lines, what the deck covers; the file appears as a download card under
+   your answer. Describe only what the tool reported (say a picture was judged by sight only if it says so).
    Only if they ask, `save_to` a folder they granted read and write (they approve the save)."""
 
 DOC_GUIDE = """Writing a document (`create_document`): research or read first, as for a presentation, and keep the

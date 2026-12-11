@@ -16,6 +16,13 @@ Commit hashes are given where the commit is known. Entries name the reason for a
 - `/api/models` now marks each model `listed`: a local provider's names count once its server has been asked
   (`discovered_at`); added-by-hand and cloud models count as before. The judge picker lists only `listed`, not
   `suggested` models that can see, with the provider's name beside each (`workshop.js`).
+- From the first deck a live model made (on the owner's PC): the file was called `apple_presentation.pptx.pptx`
+  (`safe_filename` now drops any extension it is given, for every kind of file); a two-column slide had no title,
+  which left an empty heading and its rule (an untitled content slide now takes its column headings, or the deck's
+  title); and its sources were invented `example.com` addresses. Placeholder addresses (example.com/.org/.net,
+  `.example`, `.invalid`, `.test`, localhost) are now left out of decks, documents and quizzes, the tool tells the
+  model so, and the deck guide forbids them. Its answer also claimed a picture was judged by sight; the guide now
+  says to describe only what the tool reported. Test fixtures that cited example.org now cite real-looking pages.
 - Verified: a server test (an undiscovered Ollama `gemma3` is not listed; a discovered LM Studio `qwen3-vl` is); the
   picker in the staging interface, which had shown the phantom `gemma3 (Ollama)`, now shows none. Not run against
   a real LM Studio.

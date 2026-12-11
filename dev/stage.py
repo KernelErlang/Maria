@@ -155,7 +155,7 @@ class Scenario(BaseClient):
                            {"layout": "timeline", "title": "A night", "steps": [{"label": "Dusk", "text": "Light the lamps"},
                             {"label": "Midnight", "text": "Wind the clock"}, {"label": "Dawn", "text": "Rest"}]},
                            {"layout": "closing", "title": "Good night"}],
-                "sources": [{"title": "The keepers' book", "url": "https://example.org/keepers"}]})
+                "sources": [{"title": "The keepers' book", "url": "https://en.wikipedia.org/wiki/Clock_tower"}]})
         elif "quiz" in low:
             yield call("create_quiz", {
                 "title": "The Clocktower", "description": "Three questions on the night watch.",

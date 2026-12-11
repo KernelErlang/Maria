@@ -181,12 +181,14 @@ def normalise(deck: dict) -> dict:
     out = {"title": _s(deck.get("title"), 140) or "Untitled", "subtitle": _s(deck.get("subtitle"), 240),
            "author": _s(deck.get("author"), 80), "theme": theme if theme in THEMES else "clocktower",
            "sources": [], "slides": []}
-    for source in (deck.get("sources") or [])[:40]:
-        if isinstance(source, dict) and (source.get("url") or source.get("title")):
-            out["sources"].append({"title": _s(source.get("title"), 160), "url": _s(source.get("url"), 400)})
-        elif isinstance(source, str) and source.strip():
-            out["sources"].append({"title": "", "url": _s(source, 400)})
+    out["sources"], out["dropped_sources"] = real_sources(deck.get("sources"), 40)
     slides = [s for s in (_slide(raw) for raw in (deck.get("slides") or [])) if s]
+    for slide in slides:                 # a content slide without a title would show an empty heading and its rule
+        if not slide["title"] and slide["layout"] in {"agenda", "bullets", "two_column", "image", "stats", "timeline",
+                                                       "table", "chart"}:
+            headings = [slide[side]["heading"] for side in ("left", "right")
+                        if slide["layout"] == "two_column" and slide[side]["heading"]]
+            slide["title"] = " and ".join(headings) or ("Agenda" if slide["layout"] == "agenda" else out["title"])
     if not slides or slides[0]["layout"] != "title":
         slides.insert(0, {**_slide({"layout": "title"}), "title": out["title"], "subtitle": out["subtitle"]})
     elif not slides[0]["title"]:
@@ -219,10 +221,35 @@ def picture_requests(deck: dict) -> dict[int, dict]:
     return requests
 
 
+MADE_SUFFIXES = re.compile(r"(\.(pptx?|docx?|xlsx?|csv|html?|eml|ics|pdf|txt|md))+$", re.I)
+PLACEHOLDER_HOST = re.compile(r"^(?:[^/]*\.)?(?:example\.(?:com|org|net)|[^/]*\.(?:example|invalid|test)|localhost)"
+                              r"(?::\d+)?(?:/|$)", re.I)
+
+
 def safe_filename(title: str) -> str:
+    """A file name from a title (or a name the model gave, with or without an extension): always one `.pptx`."""
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", title or "Presentation")
-    stem = re.sub(r"\s+", " ", stem).strip(" .")[:80] or "Presentation"
+    stem = MADE_SUFFIXES.sub("", re.sub(r"\s+", " ", stem).strip())
+    stem = stem.strip(" .")[:80] or "Presentation"
     return f"{stem}.pptx"
+
+
+def real_sources(raw, limit: int) -> tuple[list[dict], int]:
+    """Sources as {title, url}, and how many were left out because their address is a placeholder (example.com and
+    the like): a model sometimes invents those, and a citation to nowhere is worse than none."""
+    kept, dropped = [], 0
+    for source in (raw if isinstance(raw, list) else [])[:limit]:
+        if isinstance(source, dict) and (source.get("url") or source.get("title")):
+            item = {"title": _s(source.get("title"), 160), "url": _s(source.get("url"), 400)}
+        elif isinstance(source, str) and source.strip():
+            item = {"title": "", "url": _s(source, 400)}
+        else:
+            continue
+        if item["url"] and PLACEHOLDER_HOST.match(re.sub(r"^[a-z]+://", "", item["url"], flags=re.I)):
+            dropped += 1
+            continue
+        kept.append(item)
+    return kept, dropped
 
 
 # -- drawing -----------------------------------------------------------------------------------------------------------

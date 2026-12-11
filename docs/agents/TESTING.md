@@ -6,7 +6,7 @@ status: active
 
 # Testing
 
-The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (175 tests: one runs only
+The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (176 tests: one runs only
 on Windows, one only with the open internet in CI).
 
 ## Suites

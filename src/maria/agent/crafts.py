@@ -142,6 +142,12 @@ async def _deliver(ctx: ToolContext, *, name: str, mime: str, data: bytes, previ
     return lines, source, problems
 
 
+def _placeholders(made: dict) -> list[str]:
+    count = made.get("dropped_sources") or 0
+    return [f"{count} source(s) with a placeholder address (such as example.com) were left out: cite only pages you "
+            "actually read, with their real addresses."] if count else []
+
+
 def _finish(lines: list[str], source: dict, notes: list[str], problems: list[str], summary: str) -> ToolOutput:
     if notes:
         lines += notes
@@ -166,7 +172,8 @@ async def _create_presentation(args: dict, ctx: ToolContext) -> ToolOutput:
                                          save_to=str(args.get("save_to") or ""), kind="presentation", detail=detail,
                                          description=f"A PowerPoint presentation: {deck['title']}",
                                          extra={"slides": report["slides"]})
-    return _finish(lines, source, notes, problems + more, f"Made {name} ({report['slides']} slides)")
+    return _finish(lines, source, notes, _placeholders(deck) + problems + more,
+                   f"Made {name} ({report['slides']} slides)")
 
 
 # -- documents ---------------------------------------------------------------------------------------------------------
@@ -186,7 +193,7 @@ async def _create_document(args: dict, ctx: ToolContext) -> ToolOutput:
     lines, source, more = await _deliver(ctx, name=name, mime=DOCX_MIME, data=data, preview=outline,
                                          save_to=str(args.get("save_to") or ""), kind="document", detail=detail,
                                          description=f"A Word document: {doc['title']}")
-    return _finish(lines, source, notes, problems + more, f"Made {name}")
+    return _finish(lines, source, notes, _placeholders(doc) + problems + more, f"Made {name}")
 
 
 # -- spreadsheets ------------------------------------------------------------------------------------------------------
@@ -230,6 +237,7 @@ async def _create_quiz(args: dict, ctx: ToolContext) -> ToolOutput:
     lines.append("The user can take the quiz right in the chat; do not repeat the questions or reveal the answers "
                  "unless asked.")
     problems = [f"{dropped} question(s) were left out: each needs options and a correct answer."] if dropped > 0 else []
+    problems += _placeholders(made)
     return _finish(lines, source, [], problems + more, f"Made a quiz ({count} questions)")
 
 

@@ -204,7 +204,7 @@ def test_a_word_document_has_its_structure_picture_and_sources():
                                   {"quote": "The light must never go out.", "attribution": "Orders",
                                    "numbered": ["Trim", "Wind"]},
                                   {"not": "a section"}],
-                              "sources": [{"title": "Survey", "url": "https://example.org"}]})
+                              "sources": [{"title": "Survey", "url": "https://en.wikipedia.org/wiki/Lighthouse"}]})
     picture = Picture(*images.normalise(png())[0:1], "jpg", 900, 600, credit="Gull Rock: Ada, CC BY 4.0")
     data, report = document.build(doc, {0: picture})
     assert report["sections"] == 3 and report["pictures"] == 1
@@ -292,3 +292,22 @@ def test_only_models_a_local_server_reported_are_offered_as_judges(make_app):
     assert not by_ref["lmstudio/qwen/qwen3-14b"]["vision"]
     assert by_ref["ollama/gemma3"]["vision"] and not by_ref["ollama/gemma3"]["listed"]          # never downloaded
     assert by_ref["local/m"]["listed"]                                                          # added by hand
+
+
+def test_names_untitled_slides_and_placeholder_sources_are_put_right():
+    # Found in a deck made by a live model: "apple_presentation.pptx.pptx", a two-column slide with no title,
+    # and sources at example.com.
+    assert slides.safe_filename("apple_presentation.pptx") == "apple_presentation.pptx"
+    assert slides.safe_filename("Report.docx")[:-5] + ".docx" == "Report.docx"
+    assert slides.safe_filename(".pptx") == "Presentation.pptx"
+    deck = slides.normalise({"title": "The Apple", "slides": [
+        {"layout": "two_column", "left": {"heading": "Nutrition", "bullets": ["Fibre"]},
+         "right": {"heading": "Health", "bullets": ["Heart"]}},
+        {"layout": "bullets", "bullets": ["One", "Two"]}],
+        "sources": [{"title": "Apple history", "url": "https://example.com/apple"}, "http://www.example.org/x",
+                    {"title": "Apple", "url": "https://en.wikipedia.org/wiki/Apple"}]})
+    assert [s["title"] for s in deck["slides"][1:]] == ["Nutrition and Health", "The Apple"]
+    assert deck["sources"] == [{"title": "Apple", "url": "https://en.wikipedia.org/wiki/Apple"}]
+    assert deck["dropped_sources"] == 2
+    assert document.normalise({"title": "x", "sections": [{"heading": "a"}],
+                               "sources": ["https://example.net/"]})["dropped_sources"] == 1

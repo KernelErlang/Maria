@@ -58,7 +58,7 @@ EVERY_LAYOUT = {
                                                         "series": [{"name": "Share", "values": [60, 40]}]}},
         {"layout": "closing", "title": "Thank you"},
     ],
-    "sources": [{"title": "Coast survey", "url": "https://example.org/survey"}, "https://example.org/fresnel"],
+    "sources": [{"title": "Coast survey", "url": "https://en.wikipedia.org/wiki/Lighthouse"}, "https://en.wikipedia.org/wiki/Fresnel_lens"],
 }
 
 
@@ -196,7 +196,7 @@ def deck_call(**extra):
         {"layout": "title", "subtitle": "A short history"},
         {"layout": "bullets", "title": "Why", "bullets": ["Storms", "Trade"], "notes": "Open with a wreck."},
         {"layout": "image", "title": "Lens", "bullets": ["Fresnel"], "image_query": "fresnel lens"}],
-        "sources": [{"title": "Survey", "url": "https://example.org"}], **extra}
+        "sources": [{"title": "Survey", "url": "https://en.wikipedia.org/wiki/Lighthouse"}], **extra}
     return call("create_presentation", spec)
 
 
