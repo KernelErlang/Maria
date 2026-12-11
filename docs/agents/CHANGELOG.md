@@ -8,6 +8,13 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-11: the plan between Maria and Kira (notes only)
+
+- `docs/agents/KIRA.md` records the owner's plan: Kira's author improves Kira with Maria, then the updated Kira guides
+  the next round of work on Maria. The note adds how that round should read Kira (a fresh copy from the owner, its
+  history since the last commit consulted), and keeps the rules: never write to Kira, never copy it, record each
+  borrowed idea in `KIRA_PARITY.md`, and prove each gain.
+
 ## 2026-12-11: only real models as picture judges (1.2.1)
 
 - *Why:* the owner, with Qwen3-VL loaded in LM Studio, was offered `gemma3` in *Vessel that judges pictures*. A

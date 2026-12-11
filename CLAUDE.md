@@ -56,6 +56,9 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
 
 ## Log (newest first; details in the changelog)
 
+- **2026-12-11**: the plan between Maria and Kira (Kira's author improves Kira with Maria; then the updated Kira
+  guides Maria's next round), with the rules for that round, in [`docs/agents/KIRA.md`](docs/agents/KIRA.md).
+
 - **2026-12-11**: 1.2.1. *Vessel that judges pictures* listed Ollama's suggested `gemma3` although it was never
   downloaded; it now lists only models a server reported (`listed` in `/api/models`). From the first deck a live
   model made: no more `.pptx.pptx` names, untitled slides, or placeholder (example.com) sources. Thinking:

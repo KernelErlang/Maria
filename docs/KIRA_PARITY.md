@@ -4,6 +4,9 @@
 Kira as a **read-only reference**. Every capability below was re-implemented in fresh code, no Kira source was copied,
 and Kira's repository was not changed.
 
+**Kira as last consulted:** commit `7382055` (2026-12-05). The next round of work (see
+[`docs/agents/KIRA.md`](agents/KIRA.md), *The plan*) starts from Kira's history after it.
+
 The table maps each Kira module to where its guarantees live in Maria, and notes where Maria goes further or
 deliberately differs.
 
