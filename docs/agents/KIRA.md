@@ -20,6 +20,29 @@ cloud sessions, Kira is checked out at `/home/user/KIRA`. Use only reading comma
 
 Do not copy Kira's code or text. Read it to understand the behaviour, then write Maria's own.
 
+## The plan: each improves the other
+
+The owner described this plan on 2026-12-11. Kira was built by its author with another AI coding assistant. Maria
+was built here, with Kira as the reference. The plan has three stages:
+
+1. **Done:** Maria built from Kira's ideas, in original code.
+2. **Next, outside this repository:** Kira's author uses Maria to improve Kira, on their own machine, in a folder
+   they grant her (read and write). That is their work on their project; agents here take no part in it, and the rule
+   above still holds for us.
+3. **Then:** the updated Kira serves as the reference for optimising and updating Maria.
+
+For stage 3:
+- **Ask for a fresh copy.** Ask the owner to make the updated Kira available (a fresh checkout or a new session).
+  Do not `fetch` or `pull` inside `/home/user/KIRA` yourself.
+- **Find what changed.** Start from Kira's history since the commit Maria last consulted (`git log`, `git show`), and
+  read its `STATUS.md` and benchmark results first.
+- **Re-implement, as always.** Write Maria's own code from Kira's ideas; never copy its code or text, even where Kira
+  learned it from Maria.
+- **Record what you used.** Note each change taken from Kira in [`docs/KIRA_PARITY.md`](../KIRA_PARITY.md), with the
+  Kira commit you read, so the next round knows where this one stopped.
+- **Prove the gain.** Keep Maria's tests and guards, and show the improvement with evidence (a test, a benchmark, a
+  measured time), not just by resemblance to Kira.
+
 ## Where things are recorded
 
 - **Feature parity**, module by module, and the deliberate differences: [`docs/KIRA_PARITY.md`](../KIRA_PARITY.md).
