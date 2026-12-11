@@ -344,7 +344,10 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
                             "locality": provider.effective_locality(), "available": ok, "reason": reason,
                             "context": maria.router.context_window(ref), "info": info,
                             "vision": supports_vision(model, info),
-                            "suggested": model not in provider.models, "enabled": provider.enabled})
+                            "suggested": model not in provider.models, "enabled": provider.enabled,
+                            # A local server's list counts once it has been asked; until then the names are guesses.
+                            "listed": bool(provider.discovered_at) or provider.custom
+                            or provider.effective_locality() != "local"})
         return out
 
     @api.get("/api/models")

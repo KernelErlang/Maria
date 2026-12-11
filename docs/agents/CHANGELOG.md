@@ -8,6 +8,18 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-11: only real models as picture judges (1.2.1)
+
+- *Why:* the owner, with Qwen3-VL loaded in LM Studio, was offered `gemma3` in *Vessel that judges pictures*. A
+  local provider starts with its preset's suggested names (Ollama's include `gemma3`) and counts as available before
+  anyone asks its server, so a model never downloaded looked ready.
+- `/api/models` now marks each model `listed`: a local provider's names count once its server has been asked
+  (`discovered_at`); added-by-hand and cloud models count as before. The judge picker lists only `listed`, not
+  `suggested` models that can see, with the provider's name beside each (`workshop.js`).
+- Verified: a server test (an undiscovered Ollama `gemma3` is not listed; a discovered LM Studio `qwen3-vl` is); the
+  picker in the staging interface, which had shown the phantom `gemma3 (Ollama)`, now shows none. Not run against
+  a real LM Studio.
+
 ## 2026-12-10: review before merging 1.2.0
 
 *Why:* the owner asked for every test and check, and for the necessary parts to be optimised, before merging.

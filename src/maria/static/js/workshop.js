@@ -397,7 +397,8 @@ function context(body) {
 // -- tools -----------------------------------------------------------------------------------------------------------------------
 async function tools(body) {
   await refreshModels();
-  const seeing = state.models.filter((m) => m.available && m.enabled !== false && m.vision);
+  // Only models a server has reported: until Ollama or LM Studio is asked, its names (such as gemma3) are suggestions.
+  const seeing = state.models.filter((m) => m.available && m.enabled !== false && m.vision && !m.suggested && m.listed !== false);
   body.append(
     section('Her instruments',
       fieldRow('Notes', 'Search, read and (with your approval) write your notes.', bool('tools.notes')),
@@ -416,7 +417,7 @@ async function tools(body) {
       fieldRow('Judge pictures by sight', 'For presentations and documents she looks at a few candidate pictures and chooses the best, or none. Local vessels always; a cloud one only with your consent.', bool('tools.judge_pictures')),
       fieldRow('Vessel that judges pictures', seeing.length ? 'A model that can see. Blank: the Images route, then her own vessel if it can see.'
         : 'No vessel that can see is ready. In LM Studio, load a vision model (such as Qwen2.5-VL 7B or Gemma 3 12B), then Seek local vessels.',
-      choose('tools.picture_judge', [{ value: '', label: 'Choose for me' }, ...seeing.map((m) => ({ value: m.ref, label: m.model }))]))),
+      choose('tools.picture_judge', [{ value: '', label: 'Choose for me' }, ...seeing.map((m) => ({ value: m.ref, label: `${m.model} (${m.provider_name})` }))]))),
     section('How she uses them',
       fieldRow('Tool calling', 'Auto: native tool calls where the model supports them, else a JSON protocol any model can follow (she switches by herself).',
         seg('tools.tool_mode', [{ value: 'auto', label: 'Auto' }, { value: 'native', label: 'Native' }, { value: 'json', label: 'JSON' }])),

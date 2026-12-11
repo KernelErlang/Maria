@@ -275,3 +275,20 @@ def test_every_made_file_downloads_as_a_file_never_as_a_page_in_her_window(make_
         for name, attachment in ids.items():
             response = web.get(f"/api/attachments/{attachment}", headers={"X-Maria-Token": token})
             assert response.headers["content-disposition"].startswith(f'attachment; filename="{name}"'), name
+
+
+def test_only_models_a_local_server_reported_are_offered_as_judges(make_app):
+    app = make_app()
+    token = "t" * 43
+    lmstudio = next(p for p in app.settings.providers if p.id == "lmstudio")
+    ollama = next(p for p in app.settings.providers if p.id == "ollama")
+    ollama.enabled = lmstudio.enabled = True
+    lmstudio.models, lmstudio.discovered_at = ["qwen/qwen3-vl-4b", "qwen/qwen3-14b"], 1.0   # LM Studio was asked
+    with TestClient(create_app(app, token=token, port=7777, hosts={"127.0.0.1:7777"}, manage_lifecycle=False),
+                    base_url="http://127.0.0.1:7777") as web:
+        models = web.get("/api/models", headers={"X-Maria-Token": token}).json()["models"]
+    by_ref = {m["ref"]: m for m in models}
+    assert by_ref["lmstudio/qwen/qwen3-vl-4b"]["vision"] and by_ref["lmstudio/qwen/qwen3-vl-4b"]["listed"]
+    assert not by_ref["lmstudio/qwen/qwen3-14b"]["vision"]
+    assert by_ref["ollama/gemma3"]["vision"] and not by_ref["ollama/gemma3"]["listed"]          # never downloaded
+    assert by_ref["local/m"]["listed"]                                                          # added by hand
