@@ -383,9 +383,9 @@ class Turn:
             self.mode = "normal"
         await app.mcp.refresh_if_stale()
         specs = app.tools.available(veil=self.conversation.get("veil", "ask"), locality=self.locality,
-                                    dream=self.dream, mode=self.mode, deck=self._about_slides()) if use_tools else []
+                                    dream=self.dream, mode=self.mode, topics=self._topics()) if use_tools else []
         ctx = ToolContext(app, self.cid, veil=self.conversation.get("veil", "ask"), locality=self.locality,
-                          dream=self.dream, unattended=self.req.unattended,
+                          dream=self.dream, unattended=self.req.unattended, model=ref,
                           approve=lambda kind, payload: app.approvals.request(kind, payload, run=self.run))
         preface = ""
         if self.mode == "web" and any(s.name == "web_search" for s in specs):
@@ -394,8 +394,8 @@ class Turn:
         history, summary = self._history()
         cloud_redact = self.locality != "local" and settings.privacy.redact_secrets_to_cloud
         reserve = settings.context.reserve_output
-        if any(spec.name == "create_presentation" for spec in specs):
-            # A whole deck is written in one tool call: leave it room, or it would be cut off mid-way.
+        if any(spec.group == "office" for spec in specs):
+            # A whole deck or document is written in one tool call: leave it room, or it would be cut off mid-way.
             reserve = max(reserve, min(6144, window // 3))
         vision = supports_vision(model, app.router.model_info(ref))
 
@@ -618,8 +618,16 @@ class Turn:
         return finish(output, int((time.perf_counter() - started) * 1000))
 
     # -- preparing the request ---------------------------------------------------------
+    def _user_path(self) -> list[dict]:
+        """The conversation up to this turn's message, read once per turn (it can be long)."""
+        key = self.user_message["id"]
+        if getattr(self, "_path_for", None) != key:
+            self._path = self.store.active_path(self.cid, leaf_id=key)
+            self._path_for = key
+        return self._path
+
     def _history(self) -> tuple[list[dict], str]:
-        path = self.store.active_path(self.cid, leaf_id=self.user_message["id"])
+        path = self._user_path()
         usable = [m for m in path if m["role"] in {"user", "assistant"} and not (m.get("meta") or {}).get("local")
                   and m.get("status") not in {"error"}]
         conversation = self.store.get_conversation(self.cid) or self.conversation
@@ -678,16 +686,16 @@ class Turn:
                                    veil=self.conversation.get("veil", "ask"), notes_root=notes_root,
                                    extra="\n\n".join(extra))
 
-    def _about_slides(self) -> bool:
-        """Is this conversation about a presentation? (Only then is the presentation tool offered.)"""
-        from maria.agent.tools import DECK_WORDS
+    def _topics(self) -> set[str]:
+        """What the recent conversation is about: each thing she can make is offered only when it is asked for."""
+        from maria.agent.crafts import topics_in
         recent = [self.user_text or ""]
         try:
-            path = self.store.active_path(self.cid, leaf_id=self.user_message["id"])
+            path = self._user_path()
         except Exception:
             path = []
         recent += [plain_text(m.get("content")) for m in path if m.get("role") == "user"][-4:]
-        return any(DECK_WORDS.search(text or "") for text in recent)
+        return topics_in(recent)
 
     async def _web_preface(self, specs: list[ToolSpec], ctx: ToolContext) -> str:
         step = self._new_step()

@@ -209,8 +209,14 @@ def normalise(deck: dict) -> dict:
 
 
 def picture_requests(deck: dict) -> dict[int, dict]:
-    """The pictures each slide asks for, by slide index."""
-    return {i: s["picture"] for i, s in enumerate(deck["slides"]) if any(s["picture"].values())}
+    """The pictures each slide asks for, by slide index, with what the slide is about (for judging them)."""
+    requests = {}
+    for i, s in enumerate(deck["slides"]):
+        if any(s["picture"].values()):
+            about = s["title"] or deck["title"]
+            detail = s["text"] or s["caption"] or "; ".join(s["bullets"][:2])
+            requests[i] = {**s["picture"], "context": f"{about}. {detail}".strip(". ") if detail else about}
+    return requests
 
 
 def safe_filename(title: str) -> str:

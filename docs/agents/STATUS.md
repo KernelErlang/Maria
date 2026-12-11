@@ -28,15 +28,14 @@ status: active
 | `install.ps1` | Implemented | Run in CI on GitHub's Windows machine exactly as a user would, `irm … \| iex` in Windows PowerShell 5.1 from an empty folder: PATH, both shortcuts with her icon, private folders, start, answer, stop, uninstall, and no side effects in the session. The first run found a real bug (see the changelog) |
 | `Install Maria.bat`, `Install Maria.command` | Implemented | Not run: they wait for a key press or a person. Each only calls the installer above |
 | Presentations (PowerPoint) | Implemented | Unit tests; decks rendered with LibreOffice and inspected; a browser run (card, Download, the file opens); a live Wikimedia Commons test in CI. **Not** yet made by a live model, nor opened in PowerPoint itself |
+| Word documents, Excel workbooks, quizzes, email drafts, calendar events | Implemented | Unit tests (`test_crafts`, with a check that they fail when the formula guard or the quiz page's escaping is removed); documents and workbooks rendered with LibreOffice and inspected (fixes: numbered lists that ran on across lists, totals shown as 0 by viewers that do not recalculate, the print layout); a browser run with scripted models: each card, the quiz taken in the chat and its score, the email card and its mail link, each download, the quiz page opened offline, a phone-sized screen. **Not** yet made by a live model, nor opened in Word, Excel, Outlook or a mail program |
+| Choosing pictures by sight | Implemented | Unit tests: the reply parser, choose / reject all / fall back on failure, which vessel may look (cloud needs consent, never when veiled), and a whole turn in which a scripted vision vessel receives the candidates as images. **Not** run with a live vision model |
 | How to use Maria (in-app guide) | Implemented | Browser check: every entry point (?, F1, `/guide`, palette, welcome card, Workshop), all nine pages, the buttons that open the right place, a phone-sized screen |
 
-The suite has 151 tests (one runs only on Windows) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: all passed (Linux, Python 3.13).
+The suite has 174 tests (one runs only on Windows, one only with the open internet in CI) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: 172 passed and 2 skipped (Linux, Python 3.13).
 
 ## Known limits
 
-- **The one-line installers need a public repository with the code on `main`.** The archive URL currently returns an
-  HTML page and `main` does not exist on the remote. The installers then try `git` with the user's own login, which
-  fails until `main` exists. The double-click installers work from a download or a clone.
 - **No live model has been run against Maria in this environment.** Answers were exercised with scripted models and
   the offline demo vessel.
 - **Division depends on the planner** returning JSON. If it does not, Maria answers directly and the card says the
@@ -47,9 +46,8 @@ The suite has 151 tests (one runs only on Windows) and needs no network or model
 
 ## Blocked
 
-- **The `main` branch.** The pull request needs a `main` branch to merge into, and the repository has none. Creating
-  it from this session was refused by the session's permission check, so the owner creates it on GitHub (or allows
-  the agent to).
+- Nothing at present. (`main` now exists and the one-line installers fetch from it; the owner has installed and
+  updated Maria with them on Windows.)
 
 ## Next steps
 
@@ -57,7 +55,8 @@ The suite has 151 tests (one runs only on Windows) and needs no network or model
    "opens and closes at once"): show a message box on Windows, or log to a file and say where. Found when a user's
    old SQLite broke the archive (fixed 2026-12-10).
 
-1. Create `main`, open or merge the pull request, and make `main` the default branch: the one-line installers fetch from `main`.
+1. Ask a live model for each kind of file (deck, document, workbook, quiz, email, event) and open the results in
+   PowerPoint, Word, Excel and a mail program; try picture judging with a local vision model.
 2. Open Maria from the Windows shortcut on a real desktop (CI cannot click): her own window, the tray of the console.
 3. Open `Maria.app` on a real Mac: her own window and the Dock icon.
 5. Try grounded answers and division with real models (a local Ollama model and a free cloud tier).

@@ -55,6 +55,8 @@ a code block or a step.
   - [Her memory](#her-memory)
   - [The Archive: your notes](#the-archive-your-notes)
   - [Presentations](#presentations)
+  - [Documents, workbooks, quizzes, emails and events](#documents-workbooks-quizzes-emails-and-events)
+  - [Choosing pictures by sight](#choosing-pictures-by-sight)
   - [Her instruments: built-in tools](#her-instruments-built-in-tools)
   - [Covenants: MCP servers](#covenants-mcp-servers)
   - [Rituals: scheduled prompts](#rituals-scheduled-prompts)
@@ -109,6 +111,10 @@ Deeper guides live in [`docs/`](docs): [models](docs/MODELS.md), [memory](docs/M
 - **She makes presentations.** Ask for a deck on any subject, or from a file you give her. She researches it, then
   builds a real PowerPoint file: eight themes, layouts drawn with shapes, charts, tables, speaker notes, free pictures
   from the web (credited), and a sources slide. Download it from the card under her answer.
+- **And documents, workbooks, quizzes, emails and events.** Word reports and letters, Excel workbooks with totals
+  and charts, quizzes you take right in the chat, email drafts you send from your own mail program (she never sends
+  mail), and calendar events you add with one click. With a model that can see, she looks at candidate pictures and
+  chooses the best, or none.
 - **Effort-saving touches throughout.** A command palette, slash commands, saved prompts ("incantations"), drafts,
   branches, voice dictation and read-aloud, follow-up suggestions, rituals, exports, backups and a one-command doctor.
 
@@ -434,6 +440,34 @@ In a **veiled** conversation she still makes the deck, without pictures from the
 *Workshop → Tools → Presentations*. A deep deck is a long answer: give your model a context of 16,000 tokens or more
 (32,000 is better; in LM Studio, set the context length when you load the model).
 
+### Documents, workbooks, quizzes, emails and events
+
+She makes more than decks. Each is offered only when the conversation is about it, each can be switched off in
+*Workshop → Tools*, and each arrives as a card under her answer. Like a deck, any file can also be saved into a folder
+you granted **read & write**, after you approve it, and never over an existing file.
+
+| Ask for | You get |
+|---|---|
+| *"Write me a report on…"*, a letter, an essay, a handout | A **Word document** (`.docx`): a title block, themed headings, real bullet and numbered lists, shaded tables, quotes, pictures with captions and credits, a sources section, the title in the header and page numbers in the footer. Always printed on white, whatever the theme |
+| *"Make a budget"*, a tracker, a table of figures | An **Excel workbook** (`.xlsx`): real numbers, percentages, amounts and dates (not text), a styled and frozen header with filters, an optional totals row and a chart, set to print one page wide. Only simple formulas are kept (`SUM`, `AVERAGE`, `IF`, `ROUND` and the like, on this sheet); anything that could reach outside the workbook, such as `HYPERLINK`, `WEBSERVICE` or a link to another file, is written as plain text, so a web page she read cannot plant one |
+| *"Quiz me on…"*, practice questions, trivia | A **quiz** you take in the chat (single answer, several answers, true or false), checked on the spot with explanations and a score, plus a self-contained page (`.html`) to keep or share. It works offline and runs no outside code |
+| *"Write an email to…"* | An **email draft**. She cannot send mail. The card shows the draft, with **Open in my mail app** (a `mailto:` link), **Copy the text** and **Download the draft** (an `.eml` file your mail program opens, carrying any attachments, including a file she made in the same answer) |
+| *"Put it in my calendar"*, a meeting, a reminder | A **calendar event** (`.ics`): **Add to calendar** downloads it; open it and Outlook or Apple Calendar adds it (Google Calendar: *Settings → Import*). Times are your local time unless you say otherwise; reminders and simple repeats (daily, weekly, monthly, yearly) are supported. Nothing is added to any calendar until you open the file |
+
+### Choosing pictures by sight
+
+For a deck or a document, she can **look** at the pictures before she uses them. With a model that can see (a vision
+model), she fetches up to four candidates for each picture, shows them to that model with what the slide or section
+is about, and uses the one it chooses, or none if none fits (a blurred photo, a map when a portrait was asked for,
+text in the wrong language). Without such a model she uses the first good result, as before, and says so.
+
+Set the vessel in *Workshop → Tools → Vessel that judges pictures*. Any vision model works; in LM Studio or Ollama,
+**Qwen2.5-VL 7B** or **Gemma 3 12B** are good choices on a 16 GB machine, and **Gemma 3 4B** on less. Left blank, she
+uses the *Images* route, then her own vessel if it can see. A local vessel may always look; a cloud vessel looks only
+in conversations where you allowed the cloud, and in a **veiled** conversation no pictures are fetched at all. If the
+judge fails, she falls back to the first picture rather than stopping. Turn judging off with *Judge pictures by
+sight*.
+
 ### Her instruments: built-in tools
 
 | Tool | What it does |
@@ -444,6 +478,8 @@ In a **veiled** conversation she still makes the deck, without pictures from the
 | `list_notes` · `search_notes` · `read_note` · `find_passages` | Read your Archive |
 | `create_note` · `edit_note` | Propose changes to your Archive (always approved by you) |
 | `create_presentation` | Make a PowerPoint deck from her research, your files or your notes (see *Presentations*) |
+| `create_document` · `create_spreadsheet` | Make a Word document · an Excel workbook (see *Documents, workbooks…*) |
+| `create_quiz` · `draft_email` · `create_event` | Make a quiz · an email draft (never sent) · a calendar event |
 | `web_search` · `fetch_url` | Search the web without a key (DuckDuckGo, or your own SearXNG) and read pages as clean text. For prices and other changing facts she is told to read the page itself, say where a number came from, and say plainly when she could not confirm it, because search snippets are often out of date |
 
 Every call is validated against its schema, timed and shown. Each group of tools (notes, memory, web search, page
@@ -723,7 +759,7 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                     # 151 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
+pytest -q                     # 174 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
 ```
 
 Every pull request runs [`.github/workflows/checks.yml`](.github/workflows/checks.yml) on GitHub's Linux, Windows and

@@ -49,7 +49,8 @@ from maria.persona import INTENSITY_NAMES, greeting
 from maria.rituals import ScheduleError, describe as describe_schedule
 from maria.vault.retrieval import RetrievalError
 from maria.vault.vault import VaultError
-from maria.office import PPTX_MIME
+from maria.agent.context import supports_vision
+from maria.office import MADE_TYPES
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
@@ -342,6 +343,7 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
                 out.append({"ref": ref, "provider": provider.id, "provider_name": provider.name, "model": model,
                             "locality": provider.effective_locality(), "available": ok, "reason": reason,
                             "context": maria.router.context_window(ref), "info": info,
+                            "vision": supports_vision(model, info),
                             "suggested": model not in provider.models, "enabled": provider.enabled})
         return out
 
@@ -688,7 +690,7 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
         for store in (maria.store, maria.dream_store):
             item = store.get_attachment(attachment_id)
             if item:
-                document = item["mime"] == PPTX_MIME
+                document = item["mime"] in MADE_TYPES
                 kind = item["mime"] if (item["mime"].startswith("image/") or document) else "application/octet-stream"
                 ascii_name = re.sub(r'[^A-Za-z0-9 ._()-]', "_", item["name"])[:120] or "file"
                 disposition = (f'{"attachment" if document else "inline"}; filename="{ascii_name}"; '

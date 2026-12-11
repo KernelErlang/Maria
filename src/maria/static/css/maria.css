@@ -975,9 +975,34 @@ body.resting #composer { opacity: .45; pointer-events: none; filter: grayscale(.
 .guide-actions { margin-top: .75rem; }
 .guide-next { justify-content: flex-end; margin-top: .4rem; }
 
-/* documents she made (presentations) */
+/* files she made: presentations, documents, workbooks, quizzes, email drafts, events */
 .file-cards { display: flex; flex-direction: column; gap: .5rem; margin: .8rem 0 .2rem; }
 .file-card { display: flex; align-items: center; gap: .85rem; padding: .7rem .9rem; border: 1px solid var(--line-2); border-radius: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--gold-bg) 70%, transparent), color-mix(in srgb, var(--bg-1) 85%, transparent)); }
 .file-card .file-icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 9px; background: var(--gold-bg); color: var(--gold); flex: none; }
 .file-card .file-icon .icon { width: 1.3rem; height: 1.3rem; }
 .file-card .file-name { font-family: var(--font-display); letter-spacing: .03em; color: var(--gold-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) {
+  .file-card { flex-wrap: wrap; }
+  .file-card > .grow { flex: 1 1 calc(100% - 3.4rem); }
+  .file-card > .btn { margin-left: 3.25rem; }
+  .mail-field { flex-direction: column; gap: 0; }
+}
+
+/* quizzes and email drafts under her answer */
+.craft { display: flex; flex-direction: column; gap: .55rem; }
+.quiz, .mail { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; background: color-mix(in srgb, var(--bg-1) 82%, transparent); }
+.quiz-q { padding: .55rem 0 .75rem; border-bottom: 1px dashed var(--line); }
+.quiz-q:last-of-type { border-bottom: 0; }
+.quiz-text { font-weight: 600; margin-bottom: .35rem; }
+.quiz-n { color: var(--gold); margin-right: .4rem; }
+.quiz-option { display: flex; gap: .55rem; align-items: flex-start; padding: .3rem .5rem; border-radius: 8px; cursor: pointer; }
+.quiz-option:hover { background: var(--gold-bg); }
+.quiz-option input { margin-top: .3rem; accent-color: var(--gold); }
+.quiz-option.right { background: color-mix(in srgb, #3f8f5a 26%, transparent); }
+.quiz-option.wrong { background: color-mix(in srgb, #b23a48 26%, transparent); }
+.quiz-why { margin: .35rem .5rem 0; color: var(--text-2, inherit); font-size: .92rem; font-style: italic; }
+.quiz-score { font-family: var(--font-display); color: var(--gold-hi); margin: .6rem 0; min-height: 1.2em; }
+.mail-field { display: flex; gap: .6rem; padding: .15rem 0; }
+.mail-field .faint { width: 4.6rem; flex: none; }
+.mail-body { white-space: pre-wrap; font-family: inherit; margin: .6rem 0; padding: .7rem .8rem; border-radius: 9px; background: var(--bg-1); max-height: 22rem; overflow: auto; }
+.mail .row { margin-top: .6rem; }

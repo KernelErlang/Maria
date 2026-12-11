@@ -86,3 +86,25 @@ shapes reliably, but it can describe slides; drawing in code gives consistent de
 Commons because it needs no key and every picture carries a licence and an author to credit. The tool is offered only
 when the conversation is about slides, because its description and guide cost tokens on every request.
 
+**D19. Pictures are judged by a vision vessel, with fallbacks, never by guesswork.** A model that cannot see cannot
+judge a picture, so judging needs a vessel that supports images: the one set in *Workshop → Tools*, else the *Images*
+route, else her own vessel. It sees small copies of up to four candidates and answers with a number, or 0 for none. A
+cloud vessel may look only where the veil and consent allow the cloud. If it fails or no such vessel exists, she uses
+the first picture as before and says so: judging improves pictures, and must never stop a deck.
+
+**D20. She drafts email but cannot send it, and workbooks keep only safe formulas.** Sending mail needs the user's
+account credentials and acts in their name; a draft (`.eml` and a `mailto:` link) gives the same help with no such
+power, and a prompt hidden in a web page cannot make her mail anyone. Workbooks are often built from web pages, and a
+formula such as `HYPERLINK`, `WEBSERVICE`, a DDE call or a link to another file could act when the file is opened, so
+only formulas made of references, numbers, operators and an allow-list of functions are written as formulas; anything
+else is kept as plain text. Totals are written with their computed value too, for viewers that do not recalculate.
+
+**D21. Each kind of file is a separate tool, offered only when the conversation is about it.** One "make a file"
+tool would need every schema in one description, on every request. Separate tools, each gated by words in the recent
+messages and by its own setting, keep ordinary chats as quick as before and let a user turn off one kind alone.
+
+**D22. Shared tool types live in `agent/toolkit.py`.** Tools are defined in more than one module (`tools.py`,
+`crafts.py`), and the registry gathers them. With the types in `tools.py`, `crafts.py` and `tools.py` imported each
+other, which worked only when `tools.py` was imported first. A module of plain types that imports nothing of Maria's
+breaks the loop for good; `test_imports.py` keeps it broken.
+

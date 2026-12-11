@@ -307,18 +307,97 @@ function groundedEl(g) {
       : 'Some quotations could not be verified against your notes; treat them with suspicion.'));
 }
 
-// Documents she made (presentations): a card with a download button, apart from the sources she cited.
+// What she made (presentations, documents, spreadsheets, quizzes, email drafts, events): cards apart from her sources.
+const KINDS = {
+  presentation: { label: 'PowerPoint presentation', icon: 'present', action: 'Download' },
+  document: { label: 'Word document', icon: 'wordDoc', action: 'Download' },
+  spreadsheet: { label: 'Excel workbook', icon: 'sheet', action: 'Download' },
+  quiz: { label: 'Quiz', icon: 'quiz', action: 'Download the quiz page' },
+  email: { label: 'Email draft', icon: 'mail', action: 'Download the draft' },
+  event: { label: 'Calendar event', icon: 'calendar', action: 'Add to calendar' },
+};
+
+function saveFile(f) {
+  download(`/api/attachments/${encodeURIComponent(f.id)}`, f.name).catch((error) => toastError(error, 'Not downloaded'));
+}
+
 function filesEl(sources) {
   const files = (sources || []).filter((s) => s.type === 'file' && s.id);
   if (!files.length) return null;
-  return h('div', { class: 'file-cards' }, files.map((f) => h('div', { class: 'file-card' },
-    h('div', { class: 'file-icon' }, iconEl('present')),
-    h('div', { class: 'grow', style: { minWidth: 0 } },
-      h('div', { class: 'file-name', title: f.name }, f.name),
-      h('div', { class: 'faint small' }, [`PowerPoint presentation · ${f.slides || '?'} slides · ${fmtBytes(f.size || 0)}`,
-        f.saved ? ` · also saved to ${f.saved}` : ''].join(''))),
-    button('Download', () => download(`/api/attachments/${encodeURIComponent(f.id)}`, f.name).catch((error) => toastError(error, 'Not downloaded')),
-      { kind: 'primary', small: true, iconName: 'download' }))));
+  return h('div', { class: 'file-cards' }, files.map((f) => {
+    const kind = KINDS[f.kind] || KINDS.presentation;
+    const detail = f.detail || (f.slides ? `${f.slides} slides` : '');
+    const card = h('div', { class: 'file-card' },
+      h('div', { class: 'file-icon' }, iconEl(kind.icon)),
+      h('div', { class: 'grow', style: { minWidth: 0 } },
+        h('div', { class: 'file-name', title: f.name }, f.name),
+        h('div', { class: 'faint small' }, [kind.label, detail, fmtBytes(f.size || 0)].filter(Boolean).join(' · ')
+          + (f.saved ? ` · also saved to ${f.saved}` : ''))),
+      f.kind === 'email' ? null : button(kind.action, () => saveFile(f), { kind: 'primary', small: true, iconName: 'download' }));
+    if (f.kind === 'quiz' && Array.isArray(f.quiz?.questions)) return h('div', { class: 'craft' }, card, quizEl(f.quiz));
+    if (f.kind === 'email' && f.email) return h('div', { class: 'craft' }, card, emailEl(f, f.email));
+    return card;
+  }));
+}
+
+// A quiz taken in the chat: answers are checked here, and nothing is sent anywhere.
+function quizEl(quiz) {
+  // Only well-formed questions (an imported conversation could carry anything).
+  const usable = quiz.questions.filter((q) => q && Array.isArray(q.options) && Array.isArray(q.answer));
+  const items = usable.map((q, n) => {
+    const kind = q.type === 'multiple' ? 'checkbox' : 'radio';
+    const options = q.options.map((option, i) => h('label', { class: 'quiz-option' },
+      h('input', { type: kind, name: `q${n}-${Math.random().toString(36).slice(2, 7)}`, value: String(i) }), h('span', {}, option)));
+    const why = h('div', { class: 'quiz-why', hidden: true }, q.explanation || '');
+    return { q, box: h('div', { class: 'quiz-q' },
+      h('div', { class: 'quiz-text' }, h('span', { class: 'quiz-n' }, `${n + 1}.`), q.question),
+      q.type === 'multiple' ? h('div', { class: 'faint small' }, 'Choose every right answer.') : null,
+      ...options, why), options, why };
+  });
+  const score = h('div', { class: 'quiz-score', 'aria-live': 'polite' });
+  const check = () => {
+    let right = 0;
+    for (const item of items) {
+      const picked = item.options.map((label, i) => (label.querySelector('input').checked ? i : -1)).filter((i) => i >= 0);
+      item.options.forEach((label, i) => {
+        label.classList.toggle('right', item.q.answer.includes(i));
+        label.classList.toggle('wrong', !item.q.answer.includes(i) && picked.includes(i));
+      });
+      if (picked.length === item.q.answer.length && picked.every((i) => item.q.answer.includes(i))) right += 1;
+      item.why.hidden = !item.q.explanation;
+    }
+    score.textContent = `You scored ${right} of ${items.length}.`;
+  };
+  const again = () => {
+    for (const item of items) {
+      item.options.forEach((label) => { label.classList.remove('right', 'wrong'); label.querySelector('input').checked = false; });
+      item.why.hidden = true;
+    }
+    score.textContent = '';
+  };
+  return h('div', { class: 'quiz' },
+    quiz.description ? h('p', { class: 'faint' }, quiz.description) : null,
+    ...items.map((item) => item.box), score,
+    h('div', { class: 'row' }, button('Check my answers', check, { kind: 'primary', small: true, iconName: 'check' }),
+      button('Try again', again, { kind: 'ghost', small: true, iconName: 'refresh' })));
+}
+
+// An email draft: she never sends it; the user opens it in their own mail program.
+function emailEl(file, mail) {
+  const field = (label, value) => (value ? h('div', { class: 'mail-field' }, h('span', { class: 'faint' }, label), h('span', {}, value)) : null);
+  const list = (value) => (Array.isArray(value) ? value.join(', ') : '');
+  const link = typeof mail.mailto === 'string' && mail.mailto.startsWith('mailto:') ? mail.mailto : null;
+  return h('div', { class: 'mail' },
+    field('To', list(mail.to)), field('Cc', list(mail.cc)), field('Subject', mail.subject),
+    field('Attached', list(mail.attachments)),
+    h('pre', { class: 'mail-body', text: mail.body || '' }),
+    h('div', { class: 'faint small' }, 'A draft: nothing has been sent. Open it in your mail program, check it, and send it yourself.'
+      + (mail.attachments?.length ? ' The attachments are in the draft file (a mail link cannot carry them).' : '')),
+    h('div', { class: 'row wrap' },
+      link ? h('a', { class: 'btn btn-primary btn-sm', href: link, rel: 'noopener' }, iconEl('mail'), 'Open in my mail app') : null,
+      button('Copy the text', async () => toast((await copyText(`Subject: ${mail.subject}\n\n${mail.body}`)) ? 'Copied.' : 'Copy refused.', { timeout: 1500 }),
+        { small: true, kind: 'ghost', iconName: 'copy' }),
+      button('Download the draft', () => saveFile(file), { small: true, kind: 'ghost', iconName: 'download' })));
 }
 
 function sourcesEl(sources) {

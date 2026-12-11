@@ -192,6 +192,13 @@ class ToolSettings(_Model):
     fetch: bool = True
     calculator: bool = True
     presentations: bool = True          # make PowerPoint decks (offered when a conversation is about slides)
+    documents: bool = True              # Word documents
+    spreadsheets: bool = True           # Excel workbooks
+    quizzes: bool = True                # quizzes taken in the chat
+    email_drafts: bool = True           # email drafts (never sent by her)
+    calendar_events: bool = True        # calendar events (.ics)
+    judge_pictures: bool = True         # let a vision vessel choose pictures by looking at them
+    picture_judge: str = ""             # that vessel; empty: the Images route, then her own vessel if it can see
     max_iterations: int = Field(12, ge=1, le=50)
     tool_mode: Literal["auto", "native", "json"] = "auto"
     mcp_default: Literal["ask", "allow"] = "ask"

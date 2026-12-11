@@ -6,8 +6,8 @@ status: active
 
 # Testing
 
-The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (151 tests, one of them
-Windows-only).
+The suite needs no network and no model: `.venv/bin/python -m pytest -q -p no:warnings` (174 tests: one runs only
+on Windows, one only with the open internet in CI).
 
 ## Suites
 
@@ -19,6 +19,8 @@ Windows-only).
 | `test_divide.py` | Plan validation, tiers, order, batches, chains, prompts, suggestions, and divided turns end to end |
 | `test_folders.py` | Folder grants: read only and read and write, several folders, refused grants, tools, the API, the index |
 | `test_presentations.py` | Deck descriptions repaired, every layout and theme drawn, pictures checked and guarded, the tool offered only for slides, veiled decks, downloads, saving into folders by grant; one live Commons test (CI only, `MARIA_LIVE_NET=1`) |
+| `test_crafts.py` | Picture judging (the reply parser, choose / reject / fall back, which vessel may look, a whole turn with a scripted vision vessel); quizzes (repair, escaping); email drafts (clean headers, attachments made in the same turn, never sent); calendar events (valid, escaped, folded); Word documents (structure, lists that restart, pictures, sources); workbooks (numbers, safe formulas, stored totals, a chart); topic gating and settings; downloads |
+| `test_imports.py` | Every module imports first, on its own, in a fresh interpreter (catches import loops that work in only one order) |
 | `test_vault.py` | Path guards, listing, search, edits with backups and stale checks, the index, grounding, Kira's faults |
 | `test_privacy.py` | Private folders on POSIX, and Windows access lists parsed from raw bytes |
 | `test_mcp.py` | The MCP client and manager against `fake_mcp_server.py`, and Maria as an MCP server |

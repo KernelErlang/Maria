@@ -37,7 +37,7 @@ MAX_NOTE_BYTES = 1024 * 1024
 MAX_NOTES = 10_000
 NOTE_SUFFIXES = (".md", ".markdown", ".txt")
 # Documents she makes (never reads as notes): only new files, only in folders granted read and write, with approval.
-CREATION_SUFFIXES = (".pptx",)
+CREATION_SUFFIXES = (".pptx", ".docx", ".xlsx", ".html")
 MAX_CREATION_BYTES = 64 * 1024 * 1024
 _IS_WINDOWS = os.name == "nt"
 _NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)

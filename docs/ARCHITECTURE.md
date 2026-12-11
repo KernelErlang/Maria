@@ -98,6 +98,17 @@ the caps, and keeps `MARIA_MEMORY.md` in sync in both directions (`memory/journa
 - `agent/tools.py` turns their tools into `ToolSpec`s beside the built-ins.
 - `mcp/server.py` is Maria's own MCP server, on stdio.
 
+## Files she makes
+
+- `agent/crafts.py` holds the tools that make files: a deck, a Word document, an Excel workbook, a quiz, an email
+  draft and a calendar event. Each is offered only when recent messages are about it and its setting is on.
+- The model describes the file as data; `office/` draws it in code: `slides.py`, `document.py`, `sheet.py`,
+  `quiz.py`, `mail.py` and `calendar.py`. Each has a `normalise` that repairs and bounds what a model wrote.
+- `office/images.py` finds pictures (Wikimedia Commons, a URL, an attachment) through the web guard; with a vessel
+  that can see, `office/judge.py` shows it the candidates and it chooses one, or none.
+- The file is stored in `attachments` and shown as a card under her answer; a copy goes into a read-and-write folder
+  only when asked, after approval. Nothing is sent anywhere: an email is a draft.
+
 ## The interface
 
 `static/` holds plain files served as they are. It has no bundler and no framework:
