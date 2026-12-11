@@ -24,6 +24,7 @@ How a turn flows, how storage is laid out and how the server is guarded are desc
 | `agent/tools.py` | Built-in tools and MCP tools behind one `ToolSpec` interface | A new tool |
 | `agent/toolkit.py` | What every tool shares: `ToolSpec`, `ToolContext`, `ToolOutput`, `ToolFailure`, `_schema` (apart, so tool modules and the registry need not import each other) | The shape of a tool |
 | `agent/crafts.py` | The tools that make files (deck, document, workbook, quiz, email draft, event): when each is offered (`TOPICS`, `SETTING`), pictures and their judge, delivery as a download card, saving into a folder with approval | A new kind of file |
+| `llm/think.py` | Splitting `<think>` from answers; `quiet` (Qwen3's `/no_think`) for background work and *Think before answering* | Thinking models |
 | `llm/client.py` | Streaming clients: OpenAI-compatible, Ollama, demo | Provider quirks, `ModelError` kinds |
 | `llm/router.py` | Model references, routes, fallbacks, discovery, availability | Which vessel answers |
 | `llm/providers.py` | Provider presets (local and free cloud) | A new provider |

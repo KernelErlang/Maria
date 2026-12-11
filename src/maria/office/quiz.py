@@ -86,12 +86,10 @@ def normalise(quiz: dict) -> dict:
     if not isinstance(quiz, dict):
         quiz = {}
     questions = [q for q in (_question(raw) for raw in (quiz.get("questions") or [])) if q][:MAX_QUESTIONS]
-    sources = []
-    for source in (quiz.get("sources") or [])[:20]:
-        if isinstance(source, dict) and (source.get("url") or source.get("title")):
-            sources.append({"title": _s(source.get("title"), 160), "url": _s(source.get("url"), 400)})
+    from maria.office.slides import real_sources
+    sources, dropped = real_sources(quiz.get("sources"), 20)
     return {"title": _s(quiz.get("title"), 140) or "Quiz", "description": _s(quiz.get("description"), 400),
-            "questions": questions, "sources": sources}
+            "questions": questions, "sources": sources, "dropped_sources": dropped}
 
 
 _PAGE = """<!DOCTYPE html>

@@ -77,11 +77,12 @@ exchange rates, news. For such a fact:
 - Prices also differ by region and change with sales; say so when it matters."""
 
 DECK_GUIDE = """Making a presentation (`create_presentation`):
-1. Gather first. For a topic, research deeply: several `web_search` queries from different angles, then
-   `fetch_url` on the 3 to 6 best pages and read them. For files the user attached, or their notes, work from those
-   (quote and cite them). Keep a list of every source you use.
+1. Gather first, in proportion to the deck. For a deep deck on a topic: several `web_search` queries from different
+   angles, then `fetch_url` on the 3 to 6 best pages. For a short deck (about 6 slides or fewer): one or two searches
+   and one or two pages are enough. For files the user attached, or their notes, work from those (quote and cite
+   them). Keep a list of every source you use.
 2. Plan the story: a title slide, an agenda, sections, the substance, and a closing slide. A deep deck has 10 to 18
-   slides. One idea per slide; bullets of at most about 15 words, 3 to 6 per slide; put detail in the speaker notes.
+   slides; when the user names a number, keep to it (the sources slide is added for you and does not count). One idea per slide; bullets of at most about 15 words, 3 to 6 per slide; put detail in the speaker notes.
 3. Vary the layouts: section, bullets, two_column (comparisons), image (a picture beside text), full_image, quote,
    stats (2 to 4 striking numbers), timeline (2 to 6 steps), table, chart (bar, hbar, line, pie or doughnut).
    Use numbers, charts and tables only with figures from your sources, never invented ones.
@@ -90,8 +91,10 @@ DECK_GUIDE = """Making a presentation (`create_presentation`):
    the user attached. Use pictures on the title slide and on 2 to 5 others.
 5. Pick a theme that suits the subject: clocktower (dark gold), midnight, ocean or crimson (dark); ivory, slate,
    parchment or forest (light).
-6. Fill `sources` with every source, write speaker `notes` for each content slide, then call the tool once. Then
-   tell the user, in a few lines, what the deck covers; the file appears as a download card under your answer.
+6. Fill `sources` with every source you actually read, with its real address; never invent one or use a placeholder
+   such as example.com (with no sources, leave it empty). Write speaker `notes` for each content slide, then call the
+   tool once. Then tell the user, in a few lines, what the deck covers; the file appears as a download card under
+   your answer. Describe only what the tool reported (say a picture was judged by sight only if it says so).
    Only if they ask, `save_to` a folder they granted read and write (they approve the save)."""
 
 DOC_GUIDE = """Writing a document (`create_document`): research or read first, as for a presentation, and keep the

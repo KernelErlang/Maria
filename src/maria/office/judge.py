@@ -118,7 +118,8 @@ def make_judge(app, ref: str, *, redact: Callable[[str], str] | None = None, tim
         async with gate:
             try:
                 reply = await asyncio.wait_for(
-                    client.complete(model, [{"role": "user", "content": content}], temperature=0, num_ctx=num_ctx),
+                    client.complete(model, [{"role": "user", "content": content}], temperature=0, num_ctx=num_ctx,
+                                    think=False),
                     timeout)
             except asyncio.TimeoutError as exc:
                 raise ModelError("The vision vessel took too long to judge.", kind="timeout") from exc

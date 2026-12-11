@@ -22,7 +22,7 @@ from typing import AsyncIterator
 
 import httpx
 
-from maria.llm.think import ThinkSplitter
+from maria.llm.think import ALWAYS_THINKS, THINKING_ROOM, ThinkSplitter, quiet
 from maria.safety import redact_secrets
 
 
@@ -90,8 +90,15 @@ class BaseClient:
         raise NotImplementedError
         yield {}  # pragma: no cover
 
-    async def complete(self, model: str, messages: list[dict], **options) -> str:
-        """Collect a whole answer (reasoning discarded). Used for titles, summaries, reflection."""
+    async def complete(self, model: str, messages: list[dict], *, think: bool = True, **options) -> str:
+        """Collect a whole answer (reasoning discarded). Used for titles, summaries, reflection.
+
+        With ``think=False`` a model that thinks by choice is asked not to, and one that always thinks is given room
+        to do so before a short answer, so the answer is not lost in its musings."""
+        if not think:
+            messages = quiet(model, messages)
+            if options.get("max_tokens") and ALWAYS_THINKS.search(model or ""):
+                options["max_tokens"] = int(options["max_tokens"]) + THINKING_ROOM
         parts: list[str] = []
         async for event in self.stream(model, messages, **options):
             if event["type"] == "text":

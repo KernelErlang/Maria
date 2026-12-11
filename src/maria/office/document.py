@@ -19,7 +19,7 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 from maria.office.images import Picture
-from maria.office.slides import THEMES, _list, _luminance, _s
+from maria.office.slides import THEMES, _list, _luminance, _s, real_sources
 
 MAX_SECTIONS = 60
 TEXT = "1F1F24"
@@ -66,16 +66,11 @@ def _section(raw) -> dict | None:
 def normalise(doc: dict) -> dict:
     doc = doc if isinstance(doc, dict) else {}
     theme = str(doc.get("theme") or "ivory").strip().lower()
-    sources = []
-    for source in (doc.get("sources") or [])[:60]:
-        if isinstance(source, dict) and (source.get("url") or source.get("title")):
-            sources.append({"title": _s(source.get("title"), 200), "url": _s(source.get("url"), 400)})
-        elif isinstance(source, str) and source.strip():
-            sources.append({"title": "", "url": _s(source, 400)})
+    sources, dropped = real_sources(doc.get("sources"), 60)
     return {"title": _s(doc.get("title"), 160) or "Untitled", "subtitle": _s(doc.get("subtitle"), 300),
             "author": _s(doc.get("author"), 100), "theme": theme if theme in THEMES else "ivory",
             "sections": [s for s in (_section(raw) for raw in (doc.get("sections") or [])) if s][:MAX_SECTIONS],
-            "sources": sources}
+            "sources": sources, "dropped_sources": dropped}
 
 
 def picture_requests(doc: dict) -> dict[int, dict]:

@@ -112,6 +112,8 @@ async function vessels(body, s) {
       fieldRow('Default vessel', 'Used unless a conversation chooses another.', choose('active_model', options())),
       fieldRow('Utility vessel', 'For titles, suggestions, summaries and reflection. A small local model is ideal; blank uses the conversation’s vessel.',
         choose('utility_model', options('Same as the conversation'))),
+      fieldRow('Think before answering', 'Some models (such as Qwen3) think before they answer: often better, but much slower on a busy machine. Off: they answer at once. Small background work never waits for thinking.',
+        bool('think_first')),
       fieldRow('Routing', 'Manual: always the chosen vessel. Auto: she picks a vessel per message by its nature (reasoning, coding and tools, images, quick replies).',
         segmented([{ value: 'manual', label: 'Manual' }, { value: 'auto', label: 'Auto' }], routing, async (value) => { await saveSetting('routing', value); s.refresh(); })),
       routing === 'auto' ? routesEditor(available, s) : null,
@@ -397,7 +399,8 @@ function context(body) {
 // -- tools -----------------------------------------------------------------------------------------------------------------------
 async function tools(body) {
   await refreshModels();
-  const seeing = state.models.filter((m) => m.available && m.enabled !== false && m.vision);
+  // Only models a server has reported: until Ollama or LM Studio is asked, its names (such as gemma3) are suggestions.
+  const seeing = state.models.filter((m) => m.available && m.enabled !== false && m.vision && !m.suggested && m.listed !== false);
   body.append(
     section('Her instruments',
       fieldRow('Notes', 'Search, read and (with your approval) write your notes.', bool('tools.notes')),
@@ -416,7 +419,7 @@ async function tools(body) {
       fieldRow('Judge pictures by sight', 'For presentations and documents she looks at a few candidate pictures and chooses the best, or none. Local vessels always; a cloud one only with your consent.', bool('tools.judge_pictures')),
       fieldRow('Vessel that judges pictures', seeing.length ? 'A model that can see. Blank: the Images route, then her own vessel if it can see.'
         : 'No vessel that can see is ready. In LM Studio, load a vision model (such as Qwen2.5-VL 7B or Gemma 3 12B), then Seek local vessels.',
-      choose('tools.picture_judge', [{ value: '', label: 'Choose for me' }, ...seeing.map((m) => ({ value: m.ref, label: m.model }))]))),
+      choose('tools.picture_judge', [{ value: '', label: 'Choose for me' }, ...seeing.map((m) => ({ value: m.ref, label: `${m.model} (${m.provider_name})` }))]))),
     section('How she uses them',
       fieldRow('Tool calling', 'Auto: native tool calls where the model supports them, else a JSON protocol any model can follow (she switches by herself).',
         seg('tools.tool_mode', [{ value: 'auto', label: 'Auto' }, { value: 'native', label: 'Native' }, { value: 'json', label: 'JSON' }])),

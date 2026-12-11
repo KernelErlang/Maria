@@ -204,6 +204,17 @@ Many models write their reasoning inside `<think>…</think>`, among them Qwen3,
 finetunes. Some servers instead send reasoning as a separate field. Either way, Maria shows it in a collapsible *Her
 thoughts* panel, apart from the answer. *Workshop → Appearance* can hide it.
 
+Thinking costs time: on a busy computer a model can think for minutes before its first word.
+
+- **Background work never waits for it.** Titles, follow-up suggestions, journal notes, summaries and picture
+  judging ask a model that thinks by choice (the first Qwen3 models) to answer at once, with Qwen3's own `/no_think`
+  switch. A model that always thinks (DeepSeek-R1 distills, QwQ, *Thinking* models, gpt-oss) is given room to think
+  before its short answer, so the answer is not lost.
+- **Her answers think unless you say otherwise.** Turn off *Think before answering* in *Workshop → Vessels* and a
+  model that thinks by choice answers at once: much faster, sometimes less careful. Models that always think, or
+  never do, are not affected.
+- A small **utility vessel** takes the background work off the big model altogether.
+
 ## Embeddings
 
 An embedding model improves two things: passage search over your notes (*hybrid retrieval*) and memory recall. Set it
