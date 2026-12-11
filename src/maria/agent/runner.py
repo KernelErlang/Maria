@@ -30,7 +30,7 @@ from maria.agent.tools import (ToolContext, ToolFailure, ToolOutput, ToolSpec, p
                                validate_arguments)
 from maria.core import DREAM_PREFIX
 from maria.llm.client import ModelError
-from maria.llm.think import strip_think
+from maria.llm.think import quiet, strip_think
 from maria.llm.tokens import estimate_tokens
 from maria.memory.bank import MemoryBank
 from maria.memory.commands import run_command
@@ -515,7 +515,7 @@ class Turn:
         calls: list[dict] = []
         holding = json_mode
         pending = ""
-        async for event in client.stream(model, messages, tools=schemas, num_ctx=num_ctx):
+        async for event in client.stream(model, self._quiet(model, messages), tools=schemas, num_ctx=num_ctx):
             kind = event.get("type")
             if kind == "text":
                 self._first()
@@ -758,6 +758,10 @@ class Turn:
         async with self._consent_lock:          # parallel subtasks never ask the same question twice at once
             return await self._consent(ref)
 
+    def _quiet(self, model: str, messages: list[dict]) -> list[dict]:
+        """Unless she should think first (Workshop → Vessels), a model that thinks by choice answers at once."""
+        return messages if self.app.settings.think_first else quiet(model, messages)
+
     def _for_vessel(self, messages: list[dict], provider) -> list[dict]:
         if provider.effective_locality() != "local" and self.app.settings.privacy.redact_secrets_to_cloud:
             return [{**m, "content": redact_secrets(m["content"])} for m in messages]
@@ -779,8 +783,8 @@ class Turn:
                 continue
             client, model, provider = app.router.client_for(ref)
             try:
-                reply = await client.complete(model, self._for_vessel(messages, provider), temperature=0.2,
-                                              num_ctx=app.router.num_ctx(ref))
+                reply = await client.complete(model, self._quiet(model, self._for_vessel(messages, provider)),
+                                              temperature=0.2, num_ctx=app.router.num_ctx(ref))
                 planner = ref
                 break
             except ModelError as error:
@@ -830,7 +834,8 @@ class Turn:
             self.emit(type="subtask", id=task.id, status="running", model=ref, locality=task.locality, tier=task.tier)
             started = time.perf_counter()
             try:
-                output = await client.complete(model, self._for_vessel(messages, provider), temperature=0.3,
+                output = await client.complete(model, self._quiet(model, self._for_vessel(messages, provider)),
+                                               temperature=0.3,
                                                num_ctx=app.router.num_ctx(ref))
             except ModelError as error:
                 task.tried.append(ref)
@@ -889,8 +894,8 @@ class Turn:
         if settings.vault.grounded_answers:
             statuses = grounding.note_statuses(result, lambda path: index.vault.read(path)["content"][:1500])
             try:
-                reply = await client.complete(model, grounding.messages_for(self.user_text, result, statuses=statuses,
-                                                                           weak=weak), temperature=0)
+                reply = await client.complete(model, self._quiet(model, grounding.messages_for(
+                    self.user_text, result, statuses=statuses, weak=weak)), temperature=0)
             except ModelError as error:
                 raise _Fallback(error) from error
             try:

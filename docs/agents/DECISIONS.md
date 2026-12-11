@@ -108,3 +108,11 @@ messages and by its own setting, keep ordinary chats as quick as before and let 
 other, which worked only when `tools.py` was imported first. A module of plain types that imports nothing of Maria's
 breaks the loop for good; `test_imports.py` keeps it broken.
 
+**D23. Background work asks models not to think; her answers think unless the user says otherwise.** Titles,
+suggestions, journal notes, summaries and picture judgements are short and simple, and a thinking model spent their
+small answer allowance on thinking (seen with Qwen3 14B on the owner's PC). The switch is Qwen3's own `/no_think`
+added to the request (never stored), because servers have no common setting for it (Ollama's `think` field is not
+in LM Studio or llama.cpp), and it is sent only to models known to obey it: to any other it would be stray text.
+Models that always think get room instead. Her own answers keep thinking by default, since it often helps; the
+*Think before answering* switch trades that for speed.
+

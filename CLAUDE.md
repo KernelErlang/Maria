@@ -38,7 +38,7 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
-.venv/bin/python -m pytest -q -p no:warnings           # 176 tests, no network or model needed (CI: Linux, Windows, macOS)
+.venv/bin/python -m pytest -q -p no:warnings           # 179 tests, no network or model needed (CI: Linux, Windows, macOS)
 .venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
 for f in src/maria/static/js/*.js; do node --check "$f"; done
 sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
@@ -58,7 +58,9 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
 
 - **2026-12-11**: 1.2.1. *Vessel that judges pictures* listed Ollama's suggested `gemma3` although it was never
   downloaded; it now lists only models a server reported (`listed` in `/api/models`). From the first deck a live
-  model made: no more `.pptx.pptx` names, untitled slides, or placeholder (example.com) sources.
+  model made: no more `.pptx.pptx` names, untitled slides, or placeholder (example.com) sources. Thinking:
+  background work asks Qwen3-style models not to think (`llm/think.py: quiet`), and *Think before answering* can
+  turn it off for her answers.
 
 - **2026-12-10**, review of 1.2.0: an import loop (`agent/toolkit.py` now holds the shared tool types), quiz answers
   given as option text, the judge's prose replies; parallel picture downloads and lighter file handling.

@@ -197,7 +197,7 @@ async def reflect_conversation(bank: MemoryBank, client, model: str | None, conv
             reply = await client.complete(model, [
                 {"role": "system", "content": REFLECT_SYSTEM},
                 {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
-            ], temperature=0.2, max_tokens=900)
+            ], temperature=0.2, max_tokens=900, think=False)
             episode, operations = validate_operations(extract_json(reply), set(known))
             report["mode"] = "model"
         except Exception:
@@ -241,7 +241,7 @@ async def make_title(client, model: str, first_user: str, first_reply: str) -> s
         title = await client.complete(model, [
             {"role": "system", "content": TITLE_SYSTEM},
             {"role": "user", "content": f"User: {first_user[:800]}\n\nAssistant: {first_reply[:800]}"},
-        ], temperature=0.4, max_tokens=24)
+        ], temperature=0.4, max_tokens=24, think=False)
     except Exception:
         return None
     title = strip_think(title).strip().strip('"“”\'*#').split("\n")[0]
@@ -259,7 +259,7 @@ async def suggest_followups(client, model: str, last_user: str, last_reply: str)
         reply = await client.complete(model, [
             {"role": "system", "content": SUGGEST_SYSTEM},
             {"role": "user", "content": f"User said: {last_user[:1200]}\n\nAssistant replied: {last_reply[:2400]}"},
-        ], temperature=0.6, max_tokens=160)
+        ], temperature=0.6, max_tokens=160, think=False)
         items = extract_json(reply)
     except Exception:
         return []
@@ -274,5 +274,5 @@ async def compact_history(client, model: str, previous_summary: str, messages: l
     summary = await client.complete(model, [
         {"role": "system", "content": COMPACT_SYSTEM},
         {"role": "user", "content": content},
-    ], temperature=0.2, max_tokens=700)
+    ], temperature=0.2, max_tokens=700, think=False)
     return strip_think(summary).strip()

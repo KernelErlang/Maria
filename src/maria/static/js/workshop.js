@@ -112,6 +112,8 @@ async function vessels(body, s) {
       fieldRow('Default vessel', 'Used unless a conversation chooses another.', choose('active_model', options())),
       fieldRow('Utility vessel', 'For titles, suggestions, summaries and reflection. A small local model is ideal; blank uses the conversation’s vessel.',
         choose('utility_model', options('Same as the conversation'))),
+      fieldRow('Think before answering', 'Some models (such as Qwen3) think before they answer: often better, but much slower on a busy machine. Off: they answer at once. Small background work never waits for thinking.',
+        bool('think_first')),
       fieldRow('Routing', 'Manual: always the chosen vessel. Auto: she picks a vessel per message by its nature (reasoning, coding and tools, images, quick replies).',
         segmented([{ value: 'manual', label: 'Manual' }, { value: 'auto', label: 'Auto' }], routing, async (value) => { await saveSetting('routing', value); s.refresh(); })),
       routing === 'auto' ? routesEditor(available, s) : null,

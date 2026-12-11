@@ -465,7 +465,13 @@ export const GUIDE = [
       },
       {
         title: 'She is slow',
-        steps: ['Models on your own computer are only as fast as the computer. Try a smaller one, such as **llama3.2**, or a free model in the cloud.'],
+        steps: [
+          'Models on your own computer are only as fast as the computer. Try a smaller one, such as **llama3.2**, or a free model in the cloud.',
+          'Some models (such as Qwen3) think before every answer. Click **Workshop**, then **Vessels**, and turn off **Think before answering**: they answer at once.',
+          'In the same place, set **Utility vessel** to a small model, so titles and suggestions do not wait on the big one.',
+          'If two models are loaded at once, they may not fit in your graphics card: in Task Manager → Performance → GPU, **Shared GPU memory** rising while she answers means they spill over. Give the big model a shorter context, or load fewer models.',
+        ],
+        actions: [{ label: 'Open Workshop → Vessels', icon: 'chip', run: go('workshop', 'vessels') }],
       },
       {
         title: 'Check everything at once',

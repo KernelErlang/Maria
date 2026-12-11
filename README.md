@@ -229,7 +229,9 @@ it took.
 - **Streaming answers** rendered by a small, safe Markdown renderer. It handles tables, task lists, quotations, code
   with syntax highlighting, and wrap and copy buttons. Unfinished code fences render as code while they stream.
 - **Her thoughts.** Reasoning from thinking models, such as `<think>` blocks from Qwen3 or DeepSeek-R1 distills, is
-  split from the answer and shown in a collapsible "Her thoughts" panel. It can be hidden entirely.
+  split from the answer and shown in a collapsible "Her thoughts" panel. It can be hidden entirely. Background work
+  (titles, suggestions, journal notes, summaries, judging pictures) asks such models not to think, and *Think before
+  answering* (*Workshop → Vessels*) can turn it off for her answers too: much faster on a busy computer.
 - **Message actions.** Copy; read aloud; answer again; *let another vessel answer* (regenerate with a different
   model); inscribe a memory; pin; edit and ask again; delete.
 - **Branches.** Editing a message or answering again keeps the original as a branch. Arrows let you walk between
@@ -759,7 +761,7 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                     # 176 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
+pytest -q                     # 179 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
 ```
 
 Every pull request runs [`.github/workflows/checks.yml`](.github/workflows/checks.yml) on GitHub's Linux, Windows and

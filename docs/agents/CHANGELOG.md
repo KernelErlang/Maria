@@ -23,6 +23,15 @@ Commit hashes are given where the commit is known. Entries name the reason for a
   `.example`, `.invalid`, `.test`, localhost) are now left out of decks, documents and quizzes, the tool tells the
   model so, and the deck guide forbids them. Its answer also claimed a picture was judged by sight; the guide now
   says to describe only what the tool reported. Test fixtures that cited example.org now cite real-looking pages.
+- Thinking, after that deck took 47 minutes on a 14B Qwen3: background work had answer limits a thinking model
+  spends on thinking (a title had 24 tokens), so titles and suggestions could come back empty while the graphics
+  card stayed busy after every answer. `BaseClient.complete(think=False)` now asks a model that thinks by choice
+  (`CHOOSES_TO_THINK`, the first Qwen3 models) to answer at once with Qwen3's `/no_think`, and gives a model that
+  always thinks (`ALWAYS_THINKS`) 2,048 more tokens. Titles, suggestions, journal notes, summaries and the picture
+  judge use it. New setting `think_first` (*Workshop → Vessels → Think before answering*, on by default): off, her
+  answers, plans, helpers and grounded answers ask the same. The deck guide scales research to the deck (a short
+  deck needs one or two searches) and keeps to a slide count the user names. The in-app guide's *She is slow* gives
+  these steps and the GPU-memory check.
 - Verified: a server test (an undiscovered Ollama `gemma3` is not listed; a discovered LM Studio `qwen3-vl` is); the
   picker in the staging interface, which had shown the phantom `gemma3 (Ollama)`, now shows none. Not run against
   a real LM Studio.

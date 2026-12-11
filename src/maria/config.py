@@ -250,6 +250,7 @@ class Settings(_Model):
     onboarded: bool = False
     active_model: str = "demo/maria-echo"
     utility_model: str = ""
+    think_first: bool = True          # off: models that think by choice (Qwen3) answer at once, much faster
     routing: Literal["manual", "auto"] = "manual"
     routes: dict[str, list[str]] = Field(default_factory=lambda: {name: [] for name in ROUTE_NAMES})
     providers: list[ProviderSettings] = Field(default_factory=lambda: [ProviderSettings.from_preset(p) for p in ALL_PRESETS])

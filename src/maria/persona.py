@@ -77,11 +77,12 @@ exchange rates, news. For such a fact:
 - Prices also differ by region and change with sales; say so when it matters."""
 
 DECK_GUIDE = """Making a presentation (`create_presentation`):
-1. Gather first. For a topic, research deeply: several `web_search` queries from different angles, then
-   `fetch_url` on the 3 to 6 best pages and read them. For files the user attached, or their notes, work from those
-   (quote and cite them). Keep a list of every source you use.
+1. Gather first, in proportion to the deck. For a deep deck on a topic: several `web_search` queries from different
+   angles, then `fetch_url` on the 3 to 6 best pages. For a short deck (about 6 slides or fewer): one or two searches
+   and one or two pages are enough. For files the user attached, or their notes, work from those (quote and cite
+   them). Keep a list of every source you use.
 2. Plan the story: a title slide, an agenda, sections, the substance, and a closing slide. A deep deck has 10 to 18
-   slides. One idea per slide; bullets of at most about 15 words, 3 to 6 per slide; put detail in the speaker notes.
+   slides; when the user names a number, keep to it (the sources slide is added for you and does not count). One idea per slide; bullets of at most about 15 words, 3 to 6 per slide; put detail in the speaker notes.
 3. Vary the layouts: section, bullets, two_column (comparisons), image (a picture beside text), full_image, quote,
    stats (2 to 4 striking numbers), timeline (2 to 6 steps), table, chart (bar, hbar, line, pie or doughnut).
    Use numbers, charts and tables only with figures from your sources, never invented ones.
