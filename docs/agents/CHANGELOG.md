@@ -8,6 +8,95 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-13: phone access from the Workshop, with a QR code (1.3.0)
+
+*Why:* the owner asked whether Maria works from a smartphone, then for a Workshop switch and a QR code.
+
+- `server/phone.py` (new): `PhoneAccess` opens one listener per home-network address on her port, while she runs,
+  and closes them when switched off. Each listener is a uvicorn server that leaves signals to the main one, and
+  serves the **guarded** application, so the token, host check and CSRF checks apply to the phone as to the
+  computer. The phone's host names are added to the guard's set while on, and removed after. `lan_addresses` now
+  offers private ranges only (and 100.64.0.0/10, used by home VPNs). The main listener stays on 127.0.0.1: `--lan`
+  no longer binds `0.0.0.0`, so she never listens on every network the computer is attached to.
+- `server/app.py`: `GET/PUT /api/phone` (state, links, QR code; on or off, saved as `server.allow_lan`);
+  `POST /api/phone/new-link` forges a new token, applies it at once (the guard and the page's own login), sets this
+  window's cookie, and shuts out every other device. Phone access starts with her when it was left on, or with
+  `maria serve --lan` (for that run only), and stops when she rests.
+- Workshop → System → *Your phone*: the switch, the QR code (segno, a small pure-Python library, dark on white), steps,
+  a shortened link with *Copy the link*, *Forge a new link*, and cautions (home Wi-Fi only, anyone with the link,
+  the Windows firewall question, no dictation on the phone). The in-app guide has *Use Maria on your phone*.
+- `voice.js`: dictation is offered only on a secure page. A home-network link is not one, so the phone hides the
+  microphone instead of failing when it is pressed.
+- `dev/stage.py` gains `MARIA_STAGE_LAN` (a stand-in home-network address).
+- Verified:
+  - **unit tests:** `test_phone.py`, five tests with real listeners on 127.0.0.2. With the listener given the
+    unguarded app on purpose, they fail (200 where 401 is required).
+  - **a browser run** with a desktop and a phone-sized browser:
+    - switch on: the QR code appears, and OpenCV decodes it from the screenshot to the exact link;
+    - the phone opens the link and talks to her;
+    - switch off: connections are refused and the phone shows her out of reach;
+    - *Forge a new link* keeps the window in and shuts the phone out, and the new link lets it back in.
+
+    It found that switching off waited 2.4 seconds on the phone's open connection (now about a second), and that a
+    reload check was fooled by her offline page (checked directly now).
+  - **`maria serve --lan` run for real** in a throwaway home: it listens only on 127.0.0.1 and the home-network
+    address (not on 127.0.0.3), a request without the token is refused, and `maria stop` closes everything.
+  - **the microphone:** hidden on a non-loopback address, shown on the computer.
+  - **the suite:** 184 tests, 182 passed, 2 skipped.
+
+  - **CI:** the first run failed on Windows, in the test, not in Maria. Every check passed there (real listeners on
+    127.0.0.2, the guard, the cookie), but Windows takes about two seconds to refuse a connection to a closed port, so
+    the test's 2-second timeout fired first. It now allows ten seconds and still requires a refusal. macOS skips the
+    three tests that need 127.0.0.2, so phone access is proven on Linux and Windows, not on macOS.
+
+  Not verified: a real phone, Windows Firewall's question, Edge's WebView2.
+
+## 2026-12-13: the rules on Kira, for every assistant (notes only)
+
+*Why:* the owner asked that every AI assistant working here be told that Kira is for reference only, Maria is the
+only place to write, nothing is copied, and every feature is verified independently before it is added.
+
+- The hard rules in `CLAUDE.md`, `AGENTS.md` and `docs/agents/RULES.md` (rules 2, 3, and new 3a to 3c) now say so
+  in those words. "Verified independently" means Maria's own tests (seen to fail without the change where practical),
+  the full suite and lint, a browser check for the interface, a measured gain for a borrowed idea, and an honest
+  changelog entry. "Kira does it" is not evidence.
+- New `GEMINI.md` and `.github/copilot-instructions.md` repeat the rules for assistants that read those files.
+- The rules bind agents working on this repository, not Maria the app, which may work in any folder her user grants
+  (Kira's folder on its author's machine included, as the owner's plan intends).
+
+## 2026-12-13: windows that scroll, and close with a click outside (1.2.2)
+
+*Why:* the owner found that the windows for choosing models (OpenRouter's, and the free-key step) could not be
+scrolled, and asked that every window scroll, take clicks and close with a click outside, without friction.
+
+- Found with a browser probe and a staging Maria holding 320 OpenRouter models (`MARIA_STAGE_MANY=1`):
+  - **The welcome guide** (`onboarding.js`) had `overflow: hidden`. On a 768-pixel-high screen its vessel step was
+    taller than the window, so the free-key box, Bind and Onward could be cut off, and only its buttons closed it.
+    Its middle now scrolls while the picture and buttons stay put. The picture shrinks below 760 pixels. A click
+    outside or Esc closes it and keeps what was chosen.
+  - **The welcome guide's vessel list** called cloud models "on this machine" and showed only the first 12. It now
+    lists local models first, under an honest heading, with a search box when there are more than 12.
+  - **The header model menu** listed at most 40 models per provider. It now lists them all, with a search box at the
+    top: typing starts the search, Enter takes the first match, and the arrow keys skip hidden items.
+  - **The Workshop's provider cards** showed at most 60 models. They now show all of them in a box that scrolls,
+    with a filter that survives the Workshop redrawing after a choice.
+- `ui.js: menu()` gains `filter` (a sticky search box) and `keep` items (always shown). A menu now follows a window
+  resize instead of closing: a phone's keyboard opening for the search no longer shuts it.
+- Menus no longer pass the wheel to the page behind (`overscroll-behavior: contain`).
+- Side panels (the Workshop, the guide, the Journal and the others) leave a 2.5rem strip of the page visible, so on
+  a phone there is still somewhere outside to tap to close them.
+- `dev/stage.py` gains `MARIA_STAGE_MANY`; `dev/windows_check.js` is the probe, kept for later checks.
+- Verified: `dev/windows_check.js` passes at 1366×768, 1280×600 and 390×844. It checks:
+  - the wheel scrolls each window;
+  - a model far down a list can be found and chosen;
+  - choosing closes the menu;
+  - a click outside closes the model menu, the Workshop, the guide, the palette, the welcome guide and the key
+    dialog, and the key dialog leaves the Workshop open beneath it.
+
+  Also checked once: the Journal, Archive, Covenants and Rituals panels, the conversation and veil menus, and the
+  incantations popover all close with a click outside. The earlier browser runs for the file cards still pass, as do
+  179 tests (177 passed, 2 skipped). Not checked: Edge's WebView2 on Windows (her own window there); Chromium only.
+
 ## 2026-12-11: the plan between Maria and Kira (notes only)
 
 - `docs/agents/KIRA.md` records the owner's plan: Kira's author improves Kira with Maria, then the updated Kira guides

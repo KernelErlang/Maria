@@ -94,7 +94,7 @@ export const GUIDE = [
           'Come back to Maria. Click **Workshop**, then the **Vessels** tab.',
           'Scroll down to the **OpenRouter** box and click **Set key**.',
           'Paste the key (Ctrl V, or ⌘ V on a Mac) and click **Keep it**.',
-          'Scroll back up. In **Default vessel**, choose a model whose name ends with **:free**.',
+          'Under the OpenRouter box, its models appear in a list you can scroll. Type in the box above them to find one (for example **qwen**), then click a model whose name ends with **:free**: it becomes her default.',
         ],
         tip: 'Google, Groq and others give free keys too. They are all listed in Workshop → Vessels, each with a link to get a key.',
         actions: [{ label: 'Open Workshop → Vessels', icon: 'chip', run: go('workshop', 'vessels') }],
@@ -103,7 +103,8 @@ export const GUIDE = [
         title: 'Use a different model for one conversation',
         steps: [
           'Click the **model button** at the top of the screen (it shows the current model\'s name).',
-          'Click the model you want. Only this conversation changes.',
+          'Type a few letters to find a model (the list can be long), or scroll, then click the one you want. Only this conversation changes.',
+          'To close the list without choosing, click anywhere outside it or press **Esc**.',
         ],
       },
     ],
@@ -432,6 +433,19 @@ export const GUIDE = [
           'Check the day and time shown on the card.',
           'Click **Add to calendar**, then open the downloaded file: Outlook or Apple Calendar asks to add it. In Google Calendar, use Settings → Import.',
         ],
+      },
+      {
+        title: 'Use Maria on your phone',
+        text: 'At home, on the same Wi-Fi as this computer. Maria keeps running on the computer; the phone only shows her.',
+        steps: [
+          'Click **Workshop**, then the **System** tab.',
+          'Under **Your phone**, turn on **Let my phone use Maria**. A square code appears.',
+          'Connect your phone to the same Wi-Fi. Open its **camera**, point it at the code, and tap the link that appears.',
+          'Maria opens in the phone\'s browser. To keep her a tap away, choose **Add to Home screen** in the browser\'s menu.',
+          'The first time, Windows may ask whether Python may use the network: choose **private networks** only.',
+        ],
+        tip: 'Anyone with the link can use Maria. If it reached someone else, click **Forge a new link**: every other device is signed out. Turn the switch off when you no longer need it.',
+        actions: [{ label: 'Open Workshop → System', icon: 'sliders', run: go('workshop', 'system') }],
       },
       {
         title: 'Change her look and her manner',

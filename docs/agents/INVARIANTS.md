@@ -10,7 +10,8 @@ If a change breaks one of these, the change is wrong. Fix the code, not the test
 
 | Guarantee | Held by |
 |---|---|
-| The server listens on loopback unless `--lan` is given, and every API call needs the token | `test_requires_token_and_known_host` |
+| The server listens on loopback unless phone access is on (the Workshop switch or `--lan`), and every API call needs the token | `test_requires_token_and_known_host` |
+| Phone access listens only on home-network addresses (never `0.0.0.0`), serves the guarded app (token, host and CSRF checks), closes at once when switched off, and a new link shuts out the old one | `test_phone.py` (seen failing when the listener is given the unguarded app) |
 | Requests naming an unknown `Host` are refused (DNS rebinding) | `test_requires_token_and_known_host` |
 | State-changing calls need `X-Maria: 1` and a same-origin `Origin` | `test_cookie_login_and_csrf_header` |
 | A bare `maria` never rotates the token | `test_bare_maria_serves_without_rotating_the_token` |

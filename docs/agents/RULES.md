@@ -10,12 +10,25 @@ status: active
 
 1. **The owner decides the scope.** Build what was asked. An idea that comes up while working is written in
    [STATUS.md](STATUS.md) under *Proposed*, not built, unless the owner asks for it.
-2. **Kira is read-only.** [Kira](https://github.com/arka18720-bit/KIRA) is another person's repository. You may read
-   it to understand behaviour. You must never write to it in any way: no file edits, commits, branches, pushes,
-   issues, comments or pull requests. Do not copy its code or text; re-implement in original work. Before finishing,
+2. **Kira is for reference only.** [Kira](https://github.com/arka18720-bit/KIRA) is another person's repository.
+   You may read it to understand behaviour. You must never write to it in any way: no file edits, commits, branches,
+   pushes, issues, comments or pull requests, and nothing run in its checkout that changes it. Before finishing,
    check that its checkout is unchanged (`git -C /home/user/KIRA status --short` prints nothing). See [KIRA.md](KIRA.md).
-3. **This repository is the only place for changes**, on the branch assigned to the session. No pull request and no
-   merge unless the owner asks. Never rewrite published history.
+3. **Maria is the only place to write.** This repository, on the branch assigned to the session, is the only place
+   for changes. No pull request and no merge unless the owner asks. Never rewrite published history.
+3a. **Nothing is copied from Kira.** Re-implement an idea in Maria's own code. Kira's code, text, tests, prompts,
+   comments and documents are never copied or closely paraphrased, even where Kira learned the idea from Maria.
+3b. **Every feature is verified independently before it is added**, whether or not the idea came from Kira:
+   - tests written for Maria, seen to fail without the change where practical (a test that cannot fail proves
+     nothing);
+   - the full suite, lint and script checks passing;
+   - a browser check for interface changes;
+   - for a borrowed idea, a measure of the gain (a test, a benchmark or a timing);
+   - a changelog entry that says what was verified and what was not.
+
+   "Kira does it" or "Kira's tests pass" is not evidence for Maria.
+3c. **These rules bind agents working on this repository.** They do not limit Maria the app, which may read and
+   write any folder her user grants her, Kira's folder on its author's machine included.
 
 ## Privacy
 

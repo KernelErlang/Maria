@@ -91,7 +91,8 @@ Keys never appear in `settings.json`, in exports or in backups. `maria doctor` t
 ## Choosing a vessel
 
 - **Default vessel** (*Workshop → Vessels*): used unless a conversation chooses another.
-- **Per conversation**: the model chip in the header, `/model provider/model` in the composer, or the command palette.
+- **Per conversation**: the model chip in the header (its list has a search box: type a few letters to find one among
+  hundreds), `/model provider/model` in the composer, or the command palette.
 - **Per answer**: *let another vessel answer* on any of her messages regenerates it with a different model, and keeps
   the first answer as a branch.
 - **Utility vessel**: an optional small model for titles, follow-up suggestions, summaries and reflection. A small

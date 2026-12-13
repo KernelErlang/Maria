@@ -33,7 +33,13 @@ export async function startOnboarding() {
   const back = button('Back', () => go(step - 1), { kind: 'ghost' });
   const skip = button('Skip the guide', () => finish(true), { kind: 'ghost' });
   const next = button('Onward', () => go(step + 1), { kind: 'primary', iconName: 'chevronRight' });
-  const box = modal({ className: 'onboard', body: h('div', {}, art, dots, body, h('div', { class: 'modal-actions' }, skip, h('span', { class: 'spacer' }), back, next)), dismissable: false });
+  // The picture and the buttons stay put; the middle scrolls on a short screen. Clicking outside (or Esc) closes the
+  // guide and keeps what was chosen so far; Skip keeps only what was already saved.
+  let finished = false;
+  const box = modal({
+    className: 'onboard', onClose: () => { if (!finished) finish(false); },
+    body: h('div', { class: 'ob-frame' }, art, dots, body, h('div', { class: 'modal-actions' }, skip, h('span', { class: 'spacer' }), back, next)),
+  });
 
   const steps = [welcome, vessel, veil, mannerStep, archive, look];
   function go(n) {
@@ -44,6 +50,7 @@ export async function startOnboarding() {
     back.hidden = step === 0;
     next.lastChild.textContent = step === steps.length - 1 ? 'Begin' : 'Onward';
     body.replaceChildren();
+    body.scrollTop = 0;
     steps[step](body);
   }
 
@@ -61,7 +68,10 @@ export async function startOnboarding() {
     el.append(h('h3', {}, 'A vessel for her thoughts'),
       h('p', { class: 'ob-lead' }, 'I think through a model of your choosing. One on this machine keeps every word here; a cloud one needs only a free key.'));
     const local = h('div', { class: 'choice-grid' }, h('div', { class: 'row' }, h('span', { class: 'spinner' }), 'Seeking vessels on this machine…'));
-    el.append(h('div', { class: 'section-title' }, 'ON THIS MACHINE'), local);
+    const readyTitle = h('div', { class: 'section-title' }, 'ON THIS MACHINE');
+    const find = h('input', { class: 'input', type: 'search', placeholder: 'Find a vessel…', autocomplete: 'off', spellcheck: false, hidden: true, style: { marginBottom: '.6rem' } });
+    find.addEventListener('input', () => paintLocal());
+    el.append(readyTitle, find, local);
     const providers = (state.settings?.providers || []).filter((p) => p.locality_effective === 'cloud' && p.preset?.signup_url);
     let chosenProvider = providers.find((p) => p.id === 'openrouter') || providers[0];
     const key = h('input', { class: 'input code', type: 'password', placeholder: 'paste a free API key', autocomplete: 'off' });
@@ -85,11 +95,22 @@ export async function startOnboarding() {
           } catch (error) { toastError(error, 'The key was refused'); }
         }, { kind: 'primary', iconName: 'lock' })), link) : h('div', { class: 'faint' }, 'No cloud presets.'));
     const paintLocal = () => {
-      const models = state.models.filter((m) => m.available && m.provider !== 'demo');
-      local.replaceChildren(...(models.length ? models.slice(0, 12).map((m) => h('button', {
+      // Every vessel that is ready, those on this machine first; a search box when there are many (OpenRouter has hundreds).
+      const ready = state.models.filter((m) => m.available && m.provider !== 'demo')
+        .sort((a, b) => (a.locality === 'local' ? 0 : 1) - (b.locality === 'local' ? 0 : 1));
+      const cloud = ready.some((m) => m.locality !== 'local');
+      readyTitle.textContent = cloud ? (ready.some((m) => m.locality === 'local') ? 'READY: ON THIS MACHINE AND IN THE CLOUD' : 'READY IN THE CLOUD') : 'ON THIS MACHINE';
+      find.hidden = ready.length <= 12;
+      const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const matching = ready.filter((m) => words.every((w) => `${m.model} ${m.provider_name}`.toLowerCase().includes(w)));
+      const models = matching.slice(0, words.length ? 30 : 12);
+      const more = matching.length - models.length;
+      local.replaceChildren(...(ready.length ? [...models.map((m) => h('button', {
         type: 'button', class: ['choice', answers.model === m.ref && 'on'],
         onclick: async () => { answers.model = m.ref; await saveSetting('active_model', m.ref); paintLocal(); },
-      }, h('b', {}, m.model), h('span', {}, `${m.provider_name} · ${m.locality}${m.context ? ` · ${Math.round(m.context / 1024)}k context` : ''}`)))
+      }, h('b', {}, m.model), h('span', {}, `${m.provider_name} · ${m.locality}${m.context ? ` · ${Math.round(m.context / 1024)}k context` : ''}`))),
+      ...(more > 0 ? [h('div', { class: 'small faint', style: { gridColumn: '1 / -1' } }, `${more} more: type in the search box above to find them.`)] : []),
+      ...(words.length && !matching.length ? [h('div', { class: 'small faint', style: { gridColumn: '1 / -1' } }, 'No vessel matches.')] : [])]
         : [h('div', { class: 'notice' }, iconEl('info'), h('div', {}, 'No local vessel answered. Install ', h('a', { href: 'https://ollama.com/download', target: '_blank', rel: 'noopener noreferrer' }, 'Ollama'),
           ' (then run “ollama pull llama3.2”) or LM Studio, or bind a free cloud key below. Until then I can only rehearse through the demo vessel.'))]));
     };
@@ -152,6 +173,8 @@ export async function startOnboarding() {
   }
 
   async function finish(skipped) {
+    if (finished) return;
+    finished = true;
     const update = { onboarded: true };
     if (!skipped) {
       update.user_name = answers.name.trim().slice(0, 80);

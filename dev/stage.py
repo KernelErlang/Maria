@@ -8,6 +8,7 @@ Everything lives under the folder you pass; delete it afterwards. Nothing here i
 """
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -210,7 +211,23 @@ class Scenario(BaseClient):
         yield {"type": "done", "finish_reason": "stop"}
 
 
+if os.environ.get("MARIA_STAGE_MANY"):     # cloud keys and hundreds of models, for checking long lists
+    os.environ.setdefault("OPENROUTER_API_KEY", "sk-or-stage-not-a-real-key")
+    os.environ.setdefault("GROQ_API_KEY", "gsk-stage-not-a-real-key")
+if os.environ.get("MARIA_STAGE_LAN"):      # a stand-in home-network address for phone access, e.g. 127.0.0.2
+    import maria.server.phone as _phone
+    _phone.lan_addresses = lambda: [os.environ["MARIA_STAGE_LAN"]]
 maria = Maria(Paths.resolve(home=ROOT / "home"))
+if os.environ.get("MARIA_STAGE_MANY"):
+    vendors = ["meta-llama", "qwen", "google", "mistralai", "deepseek", "microsoft", "nvidia", "z-ai", "moonshotai"]
+    for provider in maria.settings.providers:
+        if provider.id in {"openrouter", "groq"}:
+            count = 320 if provider.id == "openrouter" else 40
+            provider.models = [f"{vendors[i % len(vendors)]}/stage-model-{i:03d}" + (":free" if provider.id == "openrouter"
+                               else "") for i in range(count)]
+            provider.model_info = {m: {"context": 32768 * (1 + i % 4)} for i, m in enumerate(provider.models)}
+            provider.discovered_at = 1.0
+            provider.enabled = True
 maria.settings.providers.append(ProviderSettings(id="local", name="Scripted", kind="openai",
                                                  base_url="http://127.0.0.1:9/v1", locality="local", custom=True,
                                                  models=["maria-scripted", "maria-small"]))

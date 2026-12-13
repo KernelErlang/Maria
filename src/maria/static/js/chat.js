@@ -1151,7 +1151,7 @@ function modelMenu(anchor) {
   const chosen = state.conversation?.model || state.pending.model || '';
   const fallback = state.settings?.active_model;
   const items = [{ heading: 'The vessel for this conversation' },
-    { label: `Default · ${modelLabel(fallback)}`, icon: 'sigil', checked: !chosen, onClick: () => setConversationField({ model: '' }) }];
+    { label: `Default · ${modelLabel(fallback)}`, icon: 'sigil', checked: !chosen, keep: true, onClick: () => setConversationField({ model: '' }) }];
   const groups = new Map();
   for (const m of state.models.filter((x) => x.enabled !== false)) {
     if (!groups.has(m.provider_name)) groups.set(m.provider_name, []);
@@ -1159,7 +1159,7 @@ function modelMenu(anchor) {
   }
   for (const [provider, models] of groups) {
     items.push({ heading: provider });
-    for (const m of models.slice(0, 40)) {
+    for (const m of models) {                 // every model: the search box at the top finds one among hundreds
       items.push({
         label: m.model, icon: m.locality === 'local' ? 'candle' : 'cloud', checked: chosen === m.ref, disabled: !m.available,
         hint: m.available ? (m.context ? `${fmtTokens(m.context)} ctx` : m.locality) : 'unavailable', title: m.available ? m.ref : m.reason,
@@ -1169,8 +1169,9 @@ function modelMenu(anchor) {
   }
   items.push({ sep: true }, { label: 'Make this the default vessel…', icon: 'check', disabled: !chosen, onClick: async () => {
     try { await patch('/api/settings', { active_model: chosen }); emit('settings-changed'); toast(`${modelLabel(chosen)} is now her default vessel.`, { kind: 'ok' }); } catch (error) { toastError(error); }
-  } }, { label: 'Manage vessels…', icon: 'workshop', onClick: () => emit('open-panel', { name: 'workshop', tab: 'vessels' }) });
-  menu(anchor, items, { align: 'end', width: '19rem' });
+  }, keep: true }, { label: 'Manage vessels…', icon: 'workshop', keep: true, onClick: () => emit('open-panel', { name: 'workshop', tab: 'vessels' }) });
+  const count = items.filter((i) => i.label && !i.keep).length;
+  menu(anchor, items, { align: 'end', width: '21rem', filter: count > 12 ? `Find a vessel among ${count}…` : undefined });
 }
 
 function veilMenu(anchor) {

@@ -7,7 +7,10 @@ status: active
 # Notes for AI coding agents
 
 These notes are for agents (and people) changing Maria's code. Users want the [README](../../README.md) and the
-guides in [`docs/`](..). The entry point is [`CLAUDE.md`](../../CLAUDE.md) at the root.
+guides in [`docs/`](..). The entry point is [`CLAUDE.md`](../../CLAUDE.md) at the root. Other assistants find the
+same hard rules in [`AGENTS.md`](../../AGENTS.md) (Codex, Cursor, Copilot's agent and most others),
+[`GEMINI.md`](../../GEMINI.md) and [`.github/copilot-instructions.md`](../../.github/copilot-instructions.md). When a
+hard rule changes, change it in all four.
 
 ## Reading order
 

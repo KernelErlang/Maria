@@ -262,7 +262,8 @@ Maria calls models *vessels*. A model is named `provider/model`, for example `ol
 
 - **Discovery.** *Seek local vessels* probes the usual ports and fills in each server's models, along with their
   context lengths, vision support and embedding models where the server reports them.
-- **Switch anywhere.** Use the model chip in the header (per conversation), `/model name` in the composer, the command
+- **Switch anywhere.** Use the model chip in the header (per conversation; its list has a search box, so a model among
+  OpenRouter's hundreds is a few letters away), `/model name` in the composer, the command
   palette, or *let another vessel answer* on any single message. Set a **default vessel**, and optionally a small
   **utility vessel** for titles, suggestions, summaries and reflection.
 - **Routes with fallbacks.** With routing set to *Auto*, five routes (general, reasoning, agentic, vision, fast) hold
@@ -586,8 +587,13 @@ You also choose what cloud vessels may see: memories (on by default), notes (off
 - **Desktop notifications** while the tab is in the background: when she answers, finishes a ritual or needs your
   word.
 - **Installable app (PWA)** with an offline page, and app shortcuts for a new conversation, a dream and the journal.
-- **Native window** (`maria serve --desktop`), **LAN access** for your phone (`maria serve --lan`, token required),
-  and a terminal client (`maria chat`).
+- **On your phone.** Turn on *Workshop → System → Your phone* and scan the QR code with the phone's camera: Maria
+  opens in the phone's browser, on the same Wi-Fi. It takes effect at once, and turning it off closes the door at
+  once. The phone meets the same token and host checks as the computer, *Forge a new link* signs every other device
+  out, and she listens only on this computer's home-network addresses, never on every network it is attached to.
+  Home Wi-Fi only (the link is not encrypted). Dictation needs a secure page, so the microphone button is hidden on
+  the phone. `maria serve --lan` turns it on for one run.
+- **Native window** (`maria serve --desktop`) and a terminal client (`maria chat`).
 - **Let her rest.** Stop her server from the window (command palette, `/rest`, *Workshop → System*) or with
   `maria stop`: handy when she was opened from a shortcut with no terminal. A second launch only reopens her window.
 - **`maria doctor`** examines everything: her folders, archive, journal, active model, local model servers, notes
@@ -761,7 +767,7 @@ Run `maria doctor` first. It names each problem and its remedy. Common cases:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                     # 179 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
+pytest -q                     # 184 tests: memory, models, agent, division, folders, vault, privacy, MCP, server, installers
 ```
 
 Every pull request runs [`.github/workflows/checks.yml`](.github/workflows/checks.yml) on GitHub's Linux, Windows and

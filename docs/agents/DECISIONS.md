@@ -116,3 +116,16 @@ in LM Studio or llama.cpp), and it is sent only to models known to obey it: to a
 Models that always think get room instead. Her own answers keep thinking by default, since it often helps; the
 *Think before answering* switch trades that for speed.
 
+**D24. Every window closes with a click outside, the welcome guide included.** The welcome guide used to refuse it,
+so that a stray click could not end it. The owner asked for every window to close that way. Each choice in the guide
+is saved as it is made, and closing it now keeps the rest of the answers (as finishing does). It can be run again from
+the in-app guide. Side panels leave a strip of the page visible so that a phone, too, has an outside to tap.
+
+**D25. Phone access adds listeners on home-network addresses, while she runs; it never binds every address.** A
+switch that needs a restart is friction, and binding `0.0.0.0` would also listen on any other network the computer
+joins. So each home-network address (private ranges, and the range home VPNs use) gets its own listener on her port,
+opened and closed at once, serving the same guarded app. The link is plain HTTP: certificates for a home address
+would need the user to trust a self-made authority on every phone, which is more friction and more risk than the
+feature is worth. The screen says home Wi-Fi only, the link is a key, and *Forge a new link* revokes it. The
+microphone is hidden there because browsers allow it only on secure pages.
+
