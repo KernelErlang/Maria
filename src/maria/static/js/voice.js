@@ -4,7 +4,9 @@
 import { stripMarkdown } from './markdown.js';
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-export const canDictate = Boolean(Recognition);
+// Browsers allow the microphone only on secure pages: this computer's own address counts, a home-network link to a
+// phone does not. There the button is hidden rather than failing when pressed.
+export const canDictate = Boolean(Recognition) && window.isSecureContext !== false;
 export const canSpeak = 'speechSynthesis' in window;
 
 export class Dictation {

@@ -48,7 +48,7 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
-.venv/bin/python -m pytest -q -p no:warnings           # 179 tests, no network or model needed (CI: Linux, Windows, macOS)
+.venv/bin/python -m pytest -q -p no:warnings           # 184 tests, no network or model needed (CI: Linux, Windows, macOS)
 .venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
 for f in src/maria/static/js/*.js; do node --check "$f"; done
 sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
@@ -65,6 +65,10 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
    (`src/maria/static/js/guide.js`) if a step or a label changed.
 
 ## Log (newest first; details in the changelog)
+
+- **2026-12-13**: 1.3.0. Phone access from the Workshop (*System → Your phone*): a switch that opens and closes
+  listeners on home-network addresses while she runs (`server/phone.py`, never `0.0.0.0`), a QR code, and *Forge a
+  new link*; the microphone hidden where the page is not secure.
 
 - **2026-12-13**: the rules on Kira written out for every assistant (`AGENTS.md`, new `GEMINI.md` and
   `.github/copilot-instructions.md`, `RULES.md` 2 to 3c): Kira for reference only, Maria the only place to write,

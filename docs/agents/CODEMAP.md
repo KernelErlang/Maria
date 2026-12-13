@@ -34,6 +34,7 @@ How a turn flows, how storage is laid out and how the server is guarded are desc
 | `mcp/` | `client.py`, `manager.py`, `catalog.py`, `server.py` (Maria as an MCP server) | Covenants |
 | `server/app.py` | FastAPI app, the `Guard` middleware, every API route | A new endpoint |
 | `server/launch.py` | Token, port, browser or desktop window, `rest` hook, `stop_running` | Starting and stopping |
+| `server/phone.py` | Phone access: listeners on home-network addresses switched on and off while she runs, `lan_addresses`, the QR code | Using her from a phone |
 | `cli.py` | The `maria` command (Typer) | A new command |
 | `doctor.py`, `rituals.py`, `web.py`, `attachments.py`, `safety.py` | Self-examination, schedules, web tools, file reading, small guards | |
 

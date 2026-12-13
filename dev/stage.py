@@ -214,6 +214,9 @@ class Scenario(BaseClient):
 if os.environ.get("MARIA_STAGE_MANY"):     # cloud keys and hundreds of models, for checking long lists
     os.environ.setdefault("OPENROUTER_API_KEY", "sk-or-stage-not-a-real-key")
     os.environ.setdefault("GROQ_API_KEY", "gsk-stage-not-a-real-key")
+if os.environ.get("MARIA_STAGE_LAN"):      # a stand-in home-network address for phone access, e.g. 127.0.0.2
+    import maria.server.phone as _phone
+    _phone.lan_addresses = lambda: [os.environ["MARIA_STAGE_LAN"]]
 maria = Maria(Paths.resolve(home=ROOT / "home"))
 if os.environ.get("MARIA_STAGE_MANY"):
     vendors = ["meta-llama", "qwen", "google", "mistralai", "deepseek", "microsoft", "nvidia", "z-ai", "moonshotai"]

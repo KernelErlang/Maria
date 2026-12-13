@@ -116,8 +116,11 @@ still follows its veil: a cloud vessel that reads it sees what you send.
 
 A local app with your memories and notes must not be steerable by web pages you visit:
 
-- **Loopback only** by default (`127.0.0.1`). `maria serve --lan` is an explicit opt-in for using her from your
-  phone, and the token is still required.
+- **Loopback only** by default (`127.0.0.1`). Phone access (*Workshop → System → Your phone*, or `maria serve --lan`)
+  is an explicit opt-in. It adds a listener on each of this computer's home-network addresses (private ranges only,
+  never `0.0.0.0`), and the token, host check and CSRF checks apply there exactly as on the computer. The link for
+  the phone holds the token, so treat it as a key: *Forge a new link* replaces the token and signs every other
+  device out. The connection on the home network is plain HTTP: use it on your own Wi-Fi, never on a public one.
 - **Host check.** Requests must name her server in the `Host` header. This defeats DNS-rebinding attacks.
 - **Token.** Each installation has a random token (`server-token`, 0600). Opening the link from `maria` or
   `maria token` sets an HttpOnly, SameSite=Strict cookie for that port. Scripts may send `X-Maria-Token` instead.

@@ -51,6 +51,7 @@ from maria.vault.retrieval import RetrievalError
 from maria.vault.vault import VaultError
 from maria.agent.context import supports_vision
 from maria.office import MADE_TYPES
+from maria.server.phone import PhoneAccess, qr_data_uri
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
@@ -199,14 +200,22 @@ class RitualBody(BaseModel):
 
 
 def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | None = None,
-               manage_lifecycle: bool = True) -> FastAPI:
+               manage_lifecycle: bool = True, lan: bool = False) -> FastAPI:
+    """Her guarded application. ``lan``: also answer on the home network from the start (`maria serve --lan`), as
+    the saved setting `server.allow_lan` does; either way the Workshop can turn it on and off while she runs."""
     cookie = f"maria_{port}"
+    secret = {"token": token}               # one place, so a new link (a new token) takes effect at once
+    hosts = set(hosts) if hosts is not None else None
+    phone: dict[str, PhoneAccess] = {}
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if manage_lifecycle:
             await maria.start()
+        if lan or maria.settings.server.allow_lan:
+            await phone["access"].start()
         yield
+        await phone["access"].stop()
         if manage_lifecycle:
             await maria.close()
 
@@ -245,7 +254,7 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
         return page("index.html", TOKEN=maria_token())
 
     def maria_token() -> str:
-        return token
+        return secret["token"]
 
     @api.get("/sw.js", include_in_schema=False)
     async def service_worker():
@@ -995,6 +1004,41 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
         maria.dream_store.revoke_consents(provider_id)
         return {"consents": maria.store.list_consents()}
 
+    # -- phone access --------------------------------------------------------------------------------------------------
+    def phone_status() -> dict:
+        access = phone["access"]
+        links = access.links(maria_token())
+        return {"on": access.on, "saved": maria.settings.server.allow_lan, "port": port, "links": links,
+                "qr": qr_data_uri(links[0]["url"]) if links else None, "problems": access.problems}
+
+    @api.get("/api/phone")
+    async def phone_get():
+        return phone_status()
+
+    @api.put("/api/phone")
+    async def phone_put(body: dict = Body(...)):
+        on = body.get("on")
+        if not isinstance(on, bool):
+            fail(400, "Say on: true or on: false.")
+        if on:
+            await phone["access"].start()
+        else:
+            await phone["access"].stop()
+        maria.settings.server.allow_lan = on and phone["access"].on
+        persist_settings()
+        return phone_status()
+
+    @api.post("/api/phone/new-link")
+    async def phone_new_link():
+        """Forge a new token: every phone and other window must be opened again with the new link."""
+        from maria.server.launch import load_token
+        fresh = await asyncio.to_thread(load_token, maria.paths, rotate=True)
+        secret["token"] = fresh
+        guarded.token = fresh
+        response = JSONResponse(phone_status())
+        response.set_cookie(cookie, fresh, max_age=31536000, httponly=True, samesite="strict", path="/")
+        return response
+
     # -- backup ----------------------------------------------------------------------------------------------------------
     @api.get("/api/backup")
     async def backup():
@@ -1003,7 +1047,10 @@ def create_app(maria: Maria, *, token: str, port: int = 7777, hosts: set[str] | 
         return Response(data, media_type="application/zip",
                         headers={"content-disposition": f'attachment; filename="maria-backup-{stamp}.zip"'})
 
-    return Guard(api, token=token, hosts=hosts, cookie=cookie)
+    guarded = Guard(api, token=token, hosts=hosts, cookie=cookie)
+    phone["access"] = PhoneAccess(guarded, port=port, hosts=hosts)     # the phone gets the guarded app, never `api`
+    api.state.phone = phone["access"]
+    return guarded
 
 
 def make_backup(maria: Maria) -> bytes:

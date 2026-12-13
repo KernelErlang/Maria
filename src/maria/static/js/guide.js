@@ -435,6 +435,19 @@ export const GUIDE = [
         ],
       },
       {
+        title: 'Use Maria on your phone',
+        text: 'At home, on the same Wi-Fi as this computer. Maria keeps running on the computer; the phone only shows her.',
+        steps: [
+          'Click **Workshop**, then the **System** tab.',
+          'Under **Your phone**, turn on **Let my phone use Maria**. A square code appears.',
+          'Connect your phone to the same Wi-Fi. Open its **camera**, point it at the code, and tap the link that appears.',
+          'Maria opens in the phone\'s browser. To keep her a tap away, choose **Add to Home screen** in the browser\'s menu.',
+          'The first time, Windows may ask whether Python may use the network: choose **private networks** only.',
+        ],
+        tip: 'Anyone with the link can use Maria. If it reached someone else, click **Forge a new link**: every other device is signed out. Turn the switch off when you no longer need it.',
+        actions: [{ label: 'Open Workshop → System', icon: 'sliders', run: go('workshop', 'system') }],
+      },
+      {
         title: 'Change her look and her manner',
         steps: [
           '**Look:** Workshop → **Appearance**. Pick a theme, the text size and the effects.',

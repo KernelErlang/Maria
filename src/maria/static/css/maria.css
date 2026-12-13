@@ -1022,3 +1022,12 @@ body.resting #composer { opacity: .45; pointer-events: none; filter: grayscale(.
 .model-list.scroll { max-height: 15rem; overflow-y: auto; padding: .3rem; border: 1px solid var(--line); border-radius: 10px; align-content: flex-start; }
 .model-picker .model-list { margin-top: 0; }
 
+/* phone access: the QR code and its steps */
+.phone-card { display: flex; gap: 1.2rem; align-items: flex-start; flex-wrap: wrap; margin-top: .6rem; padding: 1rem; border: 1px solid var(--line-2); border-radius: 12px; }
+.phone-qr { width: 216px; height: 216px; border-radius: 10px; background: #fff; flex: none; image-rendering: pixelated; }
+.phone-steps { min-width: min(100%, 16rem); display: flex; flex-direction: column; gap: .45rem; }
+.phone-steps ol { margin: 0; padding-left: 1.2rem; }
+.phone-steps li { margin: .15rem 0; }
+.phone-link { color: var(--text-2); word-break: break-all; }
+.phone-cautions p { margin: .25rem 0; }
+

@@ -8,6 +8,44 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-13: phone access from the Workshop, with a QR code (1.3.0)
+
+*Why:* the owner asked whether Maria works from a smartphone, then for a Workshop switch and a QR code.
+
+- `server/phone.py` (new): `PhoneAccess` opens one listener per home-network address on her port, while she runs,
+  and closes them when switched off. Each listener is a uvicorn server that leaves signals to the main one, and
+  serves the **guarded** application, so the token, host check and CSRF checks apply to the phone as to the
+  computer. The phone's host names are added to the guard's set while on, and removed after. `lan_addresses` now
+  offers private ranges only (and 100.64.0.0/10, used by home VPNs). The main listener stays on 127.0.0.1: `--lan`
+  no longer binds `0.0.0.0`, so she never listens on every network the computer is attached to.
+- `server/app.py`: `GET/PUT /api/phone` (state, links, QR code; on or off, saved as `server.allow_lan`);
+  `POST /api/phone/new-link` forges a new token, applies it at once (the guard and the page's own login), sets this
+  window's cookie, and shuts out every other device. Phone access starts with her when it was left on, or with
+  `maria serve --lan` (for that run only), and stops when she rests.
+- Workshop → System → *Your phone*: the switch, the QR code (segno, a small pure-Python library, dark on white), steps,
+  a shortened link with *Copy the link*, *Forge a new link*, and cautions (home Wi-Fi only, anyone with the link,
+  the Windows firewall question, no dictation on the phone). The in-app guide has *Use Maria on your phone*.
+- `voice.js`: dictation is offered only on a secure page. A home-network link is not one, so the phone hides the
+  microphone instead of failing when it is pressed.
+- `dev/stage.py` gains `MARIA_STAGE_LAN` (a stand-in home-network address).
+- Verified:
+  - **unit tests:** `test_phone.py`, five tests with real listeners on 127.0.0.2. With the listener given the
+    unguarded app on purpose, they fail (200 where 401 is required).
+  - **a browser run** with a desktop and a phone-sized browser:
+    - switch on: the QR code appears, and OpenCV decodes it from the screenshot to the exact link;
+    - the phone opens the link and talks to her;
+    - switch off: connections are refused and the phone shows her out of reach;
+    - *Forge a new link* keeps the window in and shuts the phone out, and the new link lets it back in.
+
+    It found that switching off waited 2.4 seconds on the phone's open connection (now about a second), and that a
+    reload check was fooled by her offline page (checked directly now).
+  - **`maria serve --lan` run for real** in a throwaway home: it listens only on 127.0.0.1 and the home-network
+    address (not on 127.0.0.3), a request without the token is refused, and `maria stop` closes everything.
+  - **the microphone:** hidden on a non-loopback address, shown on the computer.
+  - **the suite:** 184 tests, 182 passed, 2 skipped.
+
+  Not verified: a real phone, Windows Firewall's question, Edge's WebView2.
+
 ## 2026-12-13: the rules on Kira, for every assistant (notes only)
 
 *Why:* the owner asked that every AI assistant working here be told that Kira is for reference only, Maria is the

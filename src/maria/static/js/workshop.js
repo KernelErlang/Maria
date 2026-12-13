@@ -490,6 +490,7 @@ async function system(body, s) {
   const checks = h('div', { class: 'check-list' }, h('div', { class: 'row' }, h('span', { class: 'spinner' }), 'She examines herself…'));
   body.append(
     section('A physician’s examination', checks),
+    section('Your phone', phoneAccess()),
     section('Safekeeping',
       h('p', { class: 'lead' }, 'A backup holds settings, covenants, the whole archive and her journal, in one zip. API keys are never included. Restore with “maria restore <file>”.'),
       h('div', { class: 'row wrap' },
@@ -523,6 +524,55 @@ async function system(body, s) {
       h('span', { class: `dot ${c.ok === true ? 'ok' : c.ok === false ? 'err' : 'warn'}` }),
       h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'small muted' }, c.detail), c.fix && c.ok !== true ? h('div', { class: 'fix' }, `→ ${c.fix}`) : null))));
   } catch (error) { checks.replaceChildren(h('div', { class: 'notice error' }, iconEl('warn'), error.message)); }
+}
+
+// Phone access: a switch, and when it is on, the link as a QR code for the phone's camera.
+function phoneAccess() {
+  const holder = h('div', {}, h('div', { class: 'row' }, h('span', { class: 'spinner' }), 'Looking for this computer’s home network…'));
+  const shorten = (url) => url.replace(/(token=.{6}).*/, '$1…');
+  const paint = (st) => {
+    const sw = toggle(st.on, async (value) => {
+      sw.querySelector('input').disabled = true;
+      try {
+        const next = await put('/api/phone', { on: value });
+        paint(next);
+        if (value && next.on) toast('Your phone may use Maria now, on this Wi-Fi. Scan the code below.', { kind: 'ok' });
+        else if (value) toast(next.problems?.[0] || 'Phone access could not be turned on.', { kind: 'warn', title: 'Not turned on' });
+        else toast('Phone access is off: no other device can reach her now.', { kind: 'ok' });
+      } catch (error) { toastError(error); paint(st); }
+    }, 'Let my phone use Maria');
+    const parts = [fieldRow('Let my phone use Maria',
+      'A phone on the same Wi-Fi as this computer can open her and talk to her. It takes effect at once, and stays on the next time she starts. Off: nothing but this computer can reach her.', sw)];
+    if (st.problems?.length) parts.push(h('div', { class: 'notice warn' }, iconEl('warn'), h('div', {}, st.problems.join(' '))));
+    if (st.on && st.links?.length) {
+      const url = st.links[0].url;
+      parts.push(h('div', { class: 'phone-card' },
+        h('img', { class: 'phone-qr', src: st.qr, alt: 'A QR code holding the link for your phone', width: 216, height: 216 }),
+        h('div', { class: 'grow phone-steps' },
+          h('b', {}, 'On your phone'),
+          h('ol', { class: 'small' },
+            h('li', {}, 'Connect it to the same Wi-Fi as this computer.'),
+            h('li', {}, 'Open the camera and point it at the code. Tap the link that appears.'),
+            h('li', {}, 'Maria opens in the phone’s browser. To keep her a tap away, choose “Add to Home screen” in the browser’s menu.')),
+          ...st.links.map((l) => h('div', { class: 'mono small phone-link', title: 'The full link is copied by the button below' }, shorten(l.url))),
+          h('div', { class: 'row wrap' },
+            button('Copy the link', async () => toast((await copyText(url)) ? 'The link is copied. Send it only to your own phone.' : 'Copy refused.', { timeout: 2400 }),
+              { small: true, kind: 'ghost', iconName: 'copy' }),
+            button('Forge a new link', async () => {
+              if (!(await confirmDialog('Every phone and other browser that has the old link is signed out. This window reloads and stays signed in.',
+                { title: 'Forge a new link?', ok: 'Forge it' }))) return;
+              try { await post('/api/phone/new-link'); location.reload(); } catch (error) { toastError(error); }
+            }, { small: true, kind: 'ghost', iconName: 'lock' })),
+          h('div', { class: 'small faint phone-cautions' },
+            h('p', {}, 'Anyone who has this link can use Maria, so show the code only to your own phone. “Forge a new link” signs every other device out.'),
+            h('p', {}, 'Home Wi-Fi only: the link is not encrypted, so do not turn this on at a café or on any public network.'),
+            h('p', {}, 'The first time, Windows may ask whether Python may use the network: allow it on private networks only.'),
+            h('p', {}, 'Dictation needs a secure page, so the phone’s microphone does not work here. Typing and reading aloud do.')))));
+    }
+    holder.replaceChildren(...parts);
+  };
+  get('/api/phone').then(paint).catch((error) => holder.replaceChildren(h('div', { class: 'notice error' }, iconEl('warn'), h('div', {}, error.message))));
+  return holder;
 }
 
 on('open-workshop', ({ tab } = {}) => openWorkshop(tab));

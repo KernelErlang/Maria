@@ -14,6 +14,7 @@ from pathlib import Path
 import httpx
 
 from maria.paths import Paths, atomic_write
+from maria.server.phone import lan_addresses
 
 
 def load_token(paths: Paths, *, rotate: bool = False) -> str:
@@ -49,29 +50,9 @@ def running_maria(port: int) -> bool:
         return False
 
 
-def lan_addresses() -> list[str]:
-    found: set[str] = set()
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-            probe.connect(("192.0.2.1", 9))     # TEST-NET address: nothing is sent
-            found.add(probe.getsockname()[0])
-    except OSError:
-        pass
-    try:
-        for address in socket.gethostbyname_ex(socket.gethostname())[2]:
-            if not address.startswith("127."):
-                found.add(address)
-    except OSError:
-        pass
-    return sorted(found)
-
-
-def allowed_hosts(port: int, lan: bool) -> set[str]:
-    hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
-    if lan:
-        names = lan_addresses() + [socket.gethostname(), socket.gethostname() + ".local"]
-        hosts |= {f"{name.lower()}:{port}" for name in names if name}
-    return hosts
+def allowed_hosts(port: int) -> set[str]:
+    """The host names her own window uses. Phone access adds the home-network ones while it is on (`phone.py`)."""
+    return {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
 
 
 def write_instance(paths: Paths, port: int, host: str) -> None:
@@ -109,8 +90,7 @@ def serve(paths: Paths, *, host: str = "127.0.0.1", port: int = 7777, open_brows
 
     say = console.print if console else print
     token = load_token(paths)
-    if lan:
-        host = "0.0.0.0"
+    host = "127.0.0.1"          # her own listener; phone access adds listeners on home-network addresses (phone.py)
     chosen = None
     for candidate in range(port, port + 20):
         if port_free(host, candidate):
@@ -129,7 +109,8 @@ def serve(paths: Paths, *, host: str = "127.0.0.1", port: int = 7777, open_brows
     maria = Maria(paths)
     if tool_mode:
         maria.settings.tools.tool_mode = tool_mode
-    application = create_app(maria, token=token, port=chosen, hosts=allowed_hosts(chosen, lan))
+    lan = lan or maria.settings.server.allow_lan
+    application = create_app(maria, token=token, port=chosen, hosts=allowed_hosts(chosen), lan=lan)
     url = f"http://127.0.0.1:{chosen}/?token={token}"
     write_instance(paths, chosen, host)
     if console:
@@ -139,6 +120,7 @@ def serve(paths: Paths, *, host: str = "127.0.0.1", port: int = 7777, open_brows
             for address in lan_addresses():
                 console.print(f"[dim]     On your network:[/] http://{address}:{chosen}/?token={token}")
             console.print("[yellow]     Anyone with that link can use Maria; share it only with your own devices.[/]")
+            console.print("[dim]     Or scan the QR code in Workshop → System → Your phone.[/]")
     config = uvicorn.Config(application, host=host, port=chosen, log_level="warning", lifespan="on",
                             timeout_graceful_shutdown=3, ws="none")
     server = uvicorn.Server(config)
