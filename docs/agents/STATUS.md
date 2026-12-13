@@ -18,7 +18,7 @@ status: active
 | Kira's recorded faults L02, L03, L05, L06, L07, L09 | Handled | Unit tests with scripted replies that reproduce each fault; **not** re-run against live models |
 | MCP client, covenant manager, Maria as an MCP server | Implemented | Unit tests with a fake MCP server (`test_mcp`) |
 | Server and CLI | Implemented | Unit tests (`test_server`), manual runs of `maria serve` and `maria stop` |
-| Gothic interface | Implemented | Browser checks with Playwright and scripted models; screenshots in `docs/screenshots/` |
+| Gothic interface | Implemented | Browser checks with Playwright and scripted models; screenshots in `docs/screenshots/`. Windows, menus and long model lists: `dev/windows_check.js` at a laptop, a short and a phone screen (2026-12-13, all checks pass) |
 | Dividing the hunt | Implemented | Unit tests (`test_divide`, one server test); browser check of the Divide mode, the live and saved card, the Workshop section and tier suggestions |
 | Folder grants (read only / read and write) | Implemented | Unit tests (`test_folders`, with a check that the tests fail when the guard is removed); browser check of the Archive (tree badges, read-only note, granting, refusing, switching access); `maria folders` run in a sandbox |
 | Private folders | Implemented | POSIX: unit tests and real runs. Windows: unit tests on raw security descriptors, and on a real Windows machine in CI: a folder is created private, widened to Everyone, detected and repaired; the installed Maria's folders are checked private |

@@ -232,45 +232,89 @@ export function promptDialog(title, { value = '', placeholder = '', label = '', 
 let openMenu = null;
 export function closeMenu() { openMenu?.close(); }
 
-/** items: [{label, icon, onClick, hint, danger, checked, disabled, title}] | {sep: true} | {heading: '...'} */
-export function menu(anchor, items, { align = 'start', width } = {}) {
+/** items: [{label, icon, onClick, hint, danger, checked, disabled, title, keep}] | {sep: true} | {heading: '...'} | {node}
+ *  filter: a placeholder; adds a search box at the top that narrows the items (for long lists, such as models). */
+export function menu(anchor, items, { align = 'start', width, filter } = {}) {
   closeMenu();
   const layer = document.getElementById('layer');
-  const el = h('div', { class: 'menu', role: 'menu', style: width ? { minWidth: width } : null });
+  const el = h('div', { class: ['menu', filter && 'filterable'], role: 'menu', style: width ? { minWidth: width } : null });
   const buttons = [];
+  const entries = [];               // every element in order, with what it is, for filtering
+  let search = null;
+  if (filter) {
+    search = h('input', { class: 'input menu-search', type: 'search', placeholder: filter, 'aria-label': filter, autocomplete: 'off', spellcheck: false });
+    el.append(h('div', { class: 'menu-search-wrap' }, search));
+  }
   for (const item of items) {
     if (!item) continue;
-    if (item.sep) { el.append(h('div', { class: 'menu-sep' })); continue; }
-    if (item.heading) { el.append(h('div', { class: 'menu-title' }, item.heading)); continue; }
-    if (item.node) { el.append(item.node); continue; }
+    if (item.sep) { const sep = h('div', { class: 'menu-sep' }); entries.push({ kind: 'sep', el: sep }); el.append(sep); continue; }
+    if (item.heading) { const head = h('div', { class: 'menu-title' }, item.heading); entries.push({ kind: 'heading', el: head }); el.append(head); continue; }
+    if (item.node) { entries.push({ kind: 'node', el: item.node }); el.append(item.node); continue; }
     const b = h('button', {
       type: 'button', role: 'menuitem', class: ['menu-item', item.danger && 'danger', item.checked && 'checked'], disabled: item.disabled,
       title: item.title, onclick: (event) => { event.stopPropagation(); close(); item.onClick?.(event); },
     }, item.icon ? iconEl(item.icon) : null, h('span', { class: 'grow ellipsis' }, item.label), item.hint ? h('span', { class: 'hint' }, item.hint) : null);
+    entries.push({ kind: 'item', el: b, text: `${item.label} ${item.title || ''}`.toLowerCase(), keep: item.keep });
     buttons.push(b);
     el.append(b);
   }
+  const empty = filter ? h('div', { class: 'menu-empty', hidden: true }, 'Nothing matches.') : null;
+  if (empty) el.append(empty);
+  const visible = () => buttons.filter((b) => !b.hidden && !b.disabled);
+  const narrow = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const entry of entries) {
+      if (entry.kind === 'item') {
+        entry.el.hidden = Boolean(words.length) && !entry.keep && !words.every((w) => entry.text.includes(w));
+        if (!entry.el.hidden && !entry.keep) shown += 1;
+      }
+    }
+    // A heading shows only when an item under it does; separators only when not searching.
+    let heading = null;
+    let any = false;
+    const settle = () => { if (heading) heading.hidden = !any; };
+    for (const entry of entries) {
+      if (entry.kind === 'heading') { settle(); heading = entry.el; any = false; }
+      else if (entry.kind === 'item' && !entry.el.hidden) any = true;
+      else if (entry.kind === 'sep') { settle(); heading = null; entry.el.hidden = Boolean(words.length); }
+    }
+    settle();
+    empty.hidden = !words.length || shown > 0;
+    el.scrollTop = 0;
+  };
   layer.append(el);
   position(el, anchor, align);
   const unregister = onEscape(() => close());
+  // pointerdown outside closes it; a press that starts inside (on its scrollbar too) never does.
   const outside = (event) => { if (!el.contains(event.target) && !(anchor instanceof Element && anchor.contains(event.target))) close(); };
   const onKey = (event) => {
-    const i = buttons.indexOf(document.activeElement);
-    if (event.key === 'ArrowDown') { event.preventDefault(); buttons[(i + 1) % buttons.length]?.focus(); }
-    if (event.key === 'ArrowUp') { event.preventDefault(); buttons[(i - 1 + buttons.length) % buttons.length]?.focus(); }
+    const list = visible();
+    const i = list.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown') { event.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+    if (event.key === 'ArrowUp') { event.preventDefault(); (i <= 0 ? search || list[list.length - 1] : list[i - 1])?.focus(); }
+    if (event.key === 'Enter' && document.activeElement === search) { event.preventDefault(); list[0]?.click(); }
   };
+  if (search) search.addEventListener('input', narrow);
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
   el.addEventListener('keydown', onKey);
-  window.addEventListener('resize', close, { once: true });
+  // A window that changes size (or a phone's keyboard opening for the search box) moves the menu; it does not close it.
+  const onResize = () => { if (el.isConnected) position(el, anchor, align); };
+  window.addEventListener('resize', onResize);
   function close() {
     if (!el.isConnected) return;
     unregister();
     document.removeEventListener('pointerdown', outside, true);
+    window.removeEventListener('resize', onResize);
     el.remove();
     if (openMenu?.el === el) openMenu = null;
   }
   openMenu = { el, close };
-  requestAnimationFrame(() => (el.querySelector('.menu-item.checked') || buttons[0])?.focus({ preventScroll: true }));
+  requestAnimationFrame(() => {
+    const checked = el.querySelector('.menu-item.checked');
+    if (checked) el.scrollTop = Math.max(0, checked.offsetTop - el.clientHeight / 3);   // in sight, below the search box
+    (search || checked || buttons[0])?.focus({ preventScroll: true });
+  });
   return openMenu;
 }
 

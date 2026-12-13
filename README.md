@@ -262,7 +262,8 @@ Maria calls models *vessels*. A model is named `provider/model`, for example `ol
 
 - **Discovery.** *Seek local vessels* probes the usual ports and fills in each server's models, along with their
   context lengths, vision support and embedding models where the server reports them.
-- **Switch anywhere.** Use the model chip in the header (per conversation), `/model name` in the composer, the command
+- **Switch anywhere.** Use the model chip in the header (per conversation; its list has a search box, so a model among
+  OpenRouter's hundreds is a few letters away), `/model name` in the composer, the command
   palette, or *let another vessel answer* on any single message. Set a **default vessel**, and optionally a small
   **utility vessel** for titles, suggestions, summaries and reflection.
 - **Routes with fallbacks.** With routing set to *Auto*, five routes (general, reasoning, agentic, vision, fast) hold

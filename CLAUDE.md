@@ -56,6 +56,10 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
 
 ## Log (newest first; details in the changelog)
 
+- **2026-12-13**: 1.2.2. Windows that could not scroll or close: the welcome guide (its model and free-key step was
+  cut off, and only a button closed it), and model lists capped at 40 or 60 of OpenRouter's hundreds. Menus can now
+  search (`menu(..., { filter })`); every window passes `dev/windows_check.js`.
+
 - **2026-12-11**: the plan between Maria and Kira (Kira's author improves Kira with Maria; then the updated Kira
   guides Maria's next round), with the rules for that round, in [`docs/agents/KIRA.md`](docs/agents/KIRA.md).
 

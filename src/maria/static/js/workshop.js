@@ -260,10 +260,36 @@ function providerCard(p, s) {
         try { state.settings = await del(`/api/providers/${p.id}`); emit('settings', state.settings); await refreshModels(); s.refresh(); } catch (error) { toastError(error); }
       }, { small: true, kind: 'danger' }) : null,
       status),
-    models.length ? h('div', { class: 'model-list' }, models.slice(0, 60).map((m) => h('button', {
-      type: 'button', class: ['model-pill', m.ref === S().active_model && 'active'], title: m.available ? `Make ${m.ref} the default vessel` : m.reason,
-      style: { opacity: m.available ? 1 : 0.55 }, onclick: async () => { if (await saveSetting('active_model', m.ref)) { toast(`${m.model} is her default vessel now.`, { kind: 'ok' }); s.refresh(); } },
-    }, m.ref === S().active_model ? iconEl('check') : null, m.model, m.suggested ? h('span', { class: 'faint' }, '?') : null))) : null);
+    models.length ? modelPills(models, s, p.id) : null);
+}
+
+// Every model of a provider, as buttons that make one the default vessel. A long list (OpenRouter lists hundreds)
+// scrolls in its own box, with a filter above it (kept while the Workshop redraws, so a choice does not lose it).
+const pillFilters = new Map();
+function modelPills(models, s, key) {
+  const pills = models.map((m) => h('button', {
+    type: 'button', class: ['model-pill', m.ref === S().active_model && 'active'], title: m.available ? `Make ${m.ref} the default vessel` : m.reason,
+    style: { opacity: m.available ? 1 : 0.55 }, dataset: { name: m.model.toLowerCase() },
+    onclick: async () => { if (await saveSetting('active_model', m.ref)) { toast(`${m.model} is her default vessel now.`, { kind: 'ok' }); s.refresh(); } },
+  }, m.ref === S().active_model ? iconEl('check') : null, m.model, m.suggested ? h('span', { class: 'faint' }, '?') : null));
+  const list = h('div', { class: ['model-list', models.length > 24 && 'scroll'] }, pills);
+  if (models.length <= 24) return list;
+  const none = h('div', { class: 'small faint', hidden: true }, 'No model matches.');
+  const search = h('input', { class: 'input model-filter', type: 'search', placeholder: `Find among ${models.length} models…`, autocomplete: 'off', spellcheck: false });
+  const narrow = () => {
+    pillFilters.set(key, search.value);
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const pill of pills) {
+      pill.hidden = !words.every((w) => pill.dataset.name.includes(w));
+      if (!pill.hidden) shown += 1;
+    }
+    none.hidden = shown > 0;
+  };
+  search.addEventListener('input', () => { narrow(); list.scrollTop = 0; });
+  search.value = pillFilters.get(key) || '';
+  if (search.value) narrow();
+  return h('div', { class: 'model-picker' }, search, list, none);
 }
 
 function addProvider(s) {

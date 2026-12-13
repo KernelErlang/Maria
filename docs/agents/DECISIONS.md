@@ -116,3 +116,8 @@ in LM Studio or llama.cpp), and it is sent only to models known to obey it: to a
 Models that always think get room instead. Her own answers keep thinking by default, since it often helps; the
 *Think before answering* switch trades that for speed.
 
+**D24. Every window closes with a click outside, the welcome guide included.** The welcome guide used to refuse it,
+so that a stray click could not end it. The owner asked for every window to close that way. Each choice in the guide
+is saved as it is made, and closing it now keeps the rest of the answers (as finishing does). It can be run again from
+the in-app guide. Side panels leave a strip of the page visible so that a phone, too, has an outside to tap.
+

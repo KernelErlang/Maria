@@ -44,6 +44,12 @@ on Windows, one only with the open internet in CI).
 Not part of `pytest`. Use `dev/stage.py` and a Playwright script (see [WORKFLOW.md](WORKFLOW.md)). Check for page
 errors (`page.on('pageerror')`) and failed requests as well as looking at screenshots.
 
+**Windows, menus and lists:** `dev/windows_check.js` checks that the model menu, the Workshop, the guide, the command
+palette, the welcome guide and a small dialog scroll with the wheel, can be clicked, and close with a click outside,
+with hundreds of models. Start the staging Maria with `MARIA_STAGE_MANY=1` (cloud keys and 320 OpenRouter models),
+then run it at three sizes: `1366 768`, `1280 600` and `390 844`. Run it after any change to `ui.js` (menus, modals,
+sheets), the Workshop's vessels, or the welcome guide.
+
 ## On real Windows, macOS and Linux machines (CI)
 
 `.github/workflows/checks.yml` runs on every pull request, on `main`, and by hand (*Actions → checks → Run

@@ -591,7 +591,7 @@ kbd, .kbd {
 /* popovers & menus */
 .layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .layer > * { pointer-events: auto; }
-.popover, .menu { position: fixed; z-index: 61; min-width: 12rem; max-width: min(26rem, calc(100vw - 1rem)); max-height: min(70vh, 34rem); overflow: auto;
+.popover, .menu { position: fixed; z-index: 61; min-width: 12rem; max-width: min(26rem, calc(100vw - 1rem)); max-height: min(70vh, 34rem); overflow: auto; overscroll-behavior: contain;
   padding: .35rem; border-radius: 12px; border: 1px solid var(--line-2); background: var(--glass-2); box-shadow: var(--shadow-2);
   backdrop-filter: blur(16px) saturate(1.15); -webkit-backdrop-filter: blur(16px) saturate(1.15); animation: pop .16s var(--ease) both; }
 .menu-item { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .45rem .65rem; border-radius: 8px; color: var(--text-2); text-align: left; font-size: .94rem; }
@@ -602,6 +602,11 @@ kbd, .kbd {
 .menu-item.checked::after { content: "✓"; margin-left: auto; color: var(--gold); }
 .menu-sep { height: 1px; margin: .3rem .4rem; background: var(--line); }
 .menu-title { padding: .45rem .65rem .2rem; font-family: var(--font-sc); font-size: .72rem; letter-spacing: .12em; color: var(--text-3); }
+.menu.filterable { padding-top: 0; }
+.menu-search-wrap { position: sticky; top: 0; z-index: 1; margin: 0 -.35rem; padding: .5rem .6rem .4rem; background: color-mix(in srgb, var(--bg-1) 97%, transparent); }
+.menu-search-wrap::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); }
+.menu-search { width: 100%; padding: .4rem .6rem; font-size: .9rem; }
+.menu-empty { padding: .7rem .65rem; color: var(--text-3); font-size: .9rem; }
 .slash-menu { position: absolute; left: .6rem; right: .6rem; bottom: calc(100% + .4rem); max-height: 18rem; overflow: auto; z-index: 8; padding: .35rem;
   border-radius: 12px; border: 1px solid var(--line-2); background: var(--glass-2); box-shadow: var(--shadow-2); backdrop-filter: blur(16px); animation: pop .14s var(--ease) both; }
 .slash-item { display: flex; align-items: baseline; gap: .7rem; width: 100%; padding: .38rem .65rem; border-radius: 8px; text-align: left; color: var(--text-2); }
@@ -694,7 +699,7 @@ kbd, .kbd {
 .modal .corner.bl { left: 6px; bottom: 6px; transform: scaleY(-1); }
 .modal .corner.br { right: 6px; bottom: 6px; transform: scale(-1, -1); }
 @keyframes modal-in { from { opacity: 0; transform: translate(-50%, -48%) scale(.97); } to { opacity: 1; transform: translate(-50%, -50%); } }
-.sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(920px, 100vw); display: flex; flex-direction: column;
+.sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(920px, calc(100vw - 2.5rem)); display: flex; flex-direction: column;  /* a strip of the page stays visible: tapping it closes the panel */
   background: linear-gradient(170deg, color-mix(in srgb, var(--bg-1) 97%, transparent), color-mix(in srgb, var(--bg-0) 97%, transparent));
   border-left: 1px solid var(--line-2); box-shadow: var(--shadow-2); animation: sheet-in .3s var(--ease) both; }
 .sheet.closing { animation: sheet-out .22s var(--ease) both; }
@@ -826,11 +831,15 @@ kbd, .kbd {
 
 /* onboarding */
 .onboard { width: min(720px, calc(100vw - 1.5rem)); padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.onboard .ob-frame { display: flex; flex-direction: column; flex: 1; min-height: 0; max-height: calc(100dvh - 2rem); }
+.onboard .ob-art, .onboard .ob-steps, .onboard .modal-actions { flex: none; }
 .onboard .ob-art { position: relative; height: 150px; overflow: hidden; border-bottom: 1px solid var(--line);
   background: linear-gradient(to bottom, var(--sky-top), var(--sky-mid) 60%, var(--sky-low)); }
 .onboard .ob-art .skyline { position: absolute; inset: 0; width: 100%; height: 100%; }
 .onboard .ob-art .cameo { position: absolute; left: 50%; bottom: -36px; transform: translateX(-50%); filter: drop-shadow(0 8px 20px rgba(0, 0, 0, .5)); }
-.onboard .ob-body { padding: 1.2rem 1.6rem .4rem; }
+.onboard .ob-body { padding: 1.2rem 1.6rem .4rem; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.onboard .modal-actions { border-top: 1px solid var(--line); }
+@media (max-height: 760px) { .onboard .ob-art { height: 84px; } .onboard .ob-art .cameo { display: none; } }
 .onboard .ob-steps { display: flex; gap: .35rem; justify-content: center; padding: .9rem 0 0; }
 .onboard .ob-steps i { width: .5rem; height: .5rem; transform: rotate(45deg); background: var(--line-2); transition: background var(--t); }
 .onboard .ob-steps i.on { background: var(--blood-hi); box-shadow: 0 0 8px var(--blood-hi); }
@@ -1006,3 +1015,10 @@ body.resting #composer { opacity: .45; pointer-events: none; filter: grayscale(.
 .mail-field .faint { width: 4.6rem; flex: none; }
 .mail-body { white-space: pre-wrap; font-family: inherit; margin: .6rem 0; padding: .7rem .8rem; border-radius: 9px; background: var(--bg-1); max-height: 22rem; overflow: auto; }
 .mail .row { margin-top: .6rem; }
+
+/* a provider's models in the Workshop: a long list scrolls in its own box */
+.model-picker { display: flex; flex-direction: column; gap: .45rem; margin-top: .5rem; }
+.model-picker .model-filter { max-width: 22rem; padding: .4rem .6rem; font-size: .9rem; }
+.model-list.scroll { max-height: 15rem; overflow-y: auto; padding: .3rem; border: 1px solid var(--line); border-radius: 10px; align-content: flex-start; }
+.model-picker .model-list { margin-top: 0; }
+

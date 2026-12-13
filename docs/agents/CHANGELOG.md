@@ -8,6 +8,39 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-13: windows that scroll, and close with a click outside (1.2.2)
+
+*Why:* the owner found that the windows for choosing models (OpenRouter's, and the free-key step) could not be
+scrolled, and asked that every window scroll, take clicks and close with a click outside, without friction.
+
+- Found with a browser probe and a staging Maria holding 320 OpenRouter models (`MARIA_STAGE_MANY=1`):
+  - **The welcome guide** (`onboarding.js`) had `overflow: hidden`. On a 768-pixel-high screen its vessel step was
+    taller than the window, so the free-key box, Bind and Onward could be cut off, and only its buttons closed it.
+    Its middle now scrolls while the picture and buttons stay put. The picture shrinks below 760 pixels. A click
+    outside or Esc closes it and keeps what was chosen.
+  - **The welcome guide's vessel list** called cloud models "on this machine" and showed only the first 12. It now
+    lists local models first, under an honest heading, with a search box when there are more than 12.
+  - **The header model menu** listed at most 40 models per provider. It now lists them all, with a search box at the
+    top: typing starts the search, Enter takes the first match, and the arrow keys skip hidden items.
+  - **The Workshop's provider cards** showed at most 60 models. They now show all of them in a box that scrolls,
+    with a filter that survives the Workshop redrawing after a choice.
+- `ui.js: menu()` gains `filter` (a sticky search box) and `keep` items (always shown). A menu now follows a window
+  resize instead of closing: a phone's keyboard opening for the search no longer shuts it.
+- Menus no longer pass the wheel to the page behind (`overscroll-behavior: contain`).
+- Side panels (the Workshop, the guide, the Journal and the others) leave a 2.5rem strip of the page visible, so on
+  a phone there is still somewhere outside to tap to close them.
+- `dev/stage.py` gains `MARIA_STAGE_MANY`; `dev/windows_check.js` is the probe, kept for later checks.
+- Verified: `dev/windows_check.js` passes at 1366×768, 1280×600 and 390×844. It checks:
+  - the wheel scrolls each window;
+  - a model far down a list can be found and chosen;
+  - choosing closes the menu;
+  - a click outside closes the model menu, the Workshop, the guide, the palette, the welcome guide and the key
+    dialog, and the key dialog leaves the Workshop open beneath it.
+
+  Also checked once: the Journal, Archive, Covenants and Rituals panels, the conversation and veil menus, and the
+  incantations popover all close with a click outside. The earlier browser runs for the file cards still pass, as do
+  179 tests (177 passed, 2 skipped). Not checked: Edge's WebView2 on Windows (her own window there); Chromium only.
+
 ## 2026-12-11: the plan between Maria and Kira (notes only)
 
 - `docs/agents/KIRA.md` records the owner's plan: Kira's author improves Kira with Maria, then the updated Kira guides
