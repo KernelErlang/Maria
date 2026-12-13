@@ -19,12 +19,22 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ## Hard rules
 
-- **Kira is read-only.** [Kira](https://github.com/arka18720-bit/KIRA) belongs to someone else. Read it for reference
-  only: never edit, commit, branch, push, open issues or pull requests, or run anything that writes there (in Claude's
+- **Kira is for reference only.** [Kira](https://github.com/arka18720-bit/KIRA) belongs to someone else. Read it;
+  never edit, commit, branch, push, open issues or pull requests, or run anything that writes there (in Claude's
   cloud sessions it is checked out at `/home/user/KIRA`; `git -C /home/user/KIRA status --short` must stay empty).
-  Re-implement ideas in original code; never copy its code or text.
-- **Changes go to this repository only**, on the branch assigned to the session. Open a pull request only when the
-  owner asks.
+- **Maria is the only place to write.** Every change goes to this repository, on the branch assigned to the session.
+  Open a pull request only when the owner asks.
+- **Nothing is copied.** A feature seen in Kira is re-implemented in Maria's own code. Kira's code, text, tests,
+  prompts, comments and documents are never copied or closely paraphrased, even where Kira learned something from
+  Maria.
+- **Every feature is verified independently before it is added**, whether or not the idea came from Kira:
+  - its own tests, written for Maria and seen to fail without the change where that is practical;
+  - the full suite and the checks below passing;
+  - a browser check for anything in the interface;
+  - an honest record in the changelog of what was verified and what was not.
+
+  "Kira has it" or "Kira's tests pass" is not evidence for Maria. These rules bind agents working on this
+  repository; they do not limit Maria the app, which may work in any folder its user grants her.
 - **No personal data.** Never write the owner's name, email address, city or other personal details into the
   repository. Test fixtures use the name *Ada* and the city *Lisbon*.
 - **No model identifiers as authorship.** Do not write the identifier of the AI model doing the work into commits,
@@ -55,6 +65,10 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
    (`src/maria/static/js/guide.js`) if a step or a label changed.
 
 ## Log (newest first; details in the changelog)
+
+- **2026-12-13**: the rules on Kira written out for every assistant (`AGENTS.md`, new `GEMINI.md` and
+  `.github/copilot-instructions.md`, `RULES.md` 2 to 3c): Kira for reference only, Maria the only place to write,
+  nothing copied, every feature verified independently before it is added.
 
 - **2026-12-13**: 1.2.2. Windows that could not scroll or close: the welcome guide (its model and free-key step was
   cut off, and only a button closed it), and model lists capped at 40 or 60 of OpenRouter's hundreds. Menus can now

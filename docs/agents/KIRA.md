@@ -18,7 +18,10 @@ cloud sessions, Kira is checked out at `/home/user/KIRA`. Use only reading comma
 `reset`, `stash`, `clean`, builds or test runs that write files. Before finishing, check that
 `git -C /home/user/KIRA status --short` prints nothing.
 
-Do not copy Kira's code or text. Read it to understand the behaviour, then write Maria's own.
+Do not copy Kira's code, text, tests, prompts, comments or documents, or paraphrase them closely. Read it to
+understand the behaviour, then write Maria's own, and verify it independently before it is added: Maria's own tests,
+the full suite, a browser check for the interface, and an honest changelog entry ([RULES.md](RULES.md), rules 3a and
+3b). Maria is the only repository that agents here write to.
 
 ## The plan: each improves the other
 

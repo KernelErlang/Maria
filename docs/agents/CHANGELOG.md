@@ -8,6 +8,19 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-13: the rules on Kira, for every assistant (notes only)
+
+*Why:* the owner asked that every AI assistant working here be told that Kira is for reference only, Maria is the
+only place to write, nothing is copied, and every feature is verified independently before it is added.
+
+- The hard rules in `CLAUDE.md`, `AGENTS.md` and `docs/agents/RULES.md` (rules 2, 3, and new 3a to 3c) now say so
+  in those words. "Verified independently" means Maria's own tests (seen to fail without the change where practical),
+  the full suite and lint, a browser check for the interface, a measured gain for a borrowed idea, and an honest
+  changelog entry. "Kira does it" is not evidence.
+- New `GEMINI.md` and `.github/copilot-instructions.md` repeat the rules for assistants that read those files.
+- The rules bind agents working on this repository, not Maria the app, which may work in any folder her user grants
+  (Kira's folder on its author's machine included, as the owner's plan intends).
+
 ## 2026-12-13: windows that scroll, and close with a click outside (1.2.2)
 
 *Why:* the owner found that the windows for choosing models (OpenRouter's, and the free-key step) could not be
