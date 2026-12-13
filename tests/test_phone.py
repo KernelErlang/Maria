@@ -54,8 +54,9 @@ def test_the_phone_meets_the_same_guard_as_her_own_window(make_app, home_network
             assert denied.status_code == 401
         await access.stop()
         assert not access.on and f"{ADDRESS}:{port}" not in app.hosts
+        # Refused, not merely slow: Windows takes about two seconds to report a closed port, so allow ten.
         with pytest.raises(httpx.ConnectError):
-            async with httpx.AsyncClient(trust_env=False, timeout=2) as web:
+            async with httpx.AsyncClient(trust_env=False, timeout=10) as web:
                 await web.get(f"{base}/api/ping")
     asyncio.run(scenario())
     assert app.hosts == allowed_hosts(port)                                                    # nothing left behind
@@ -72,7 +73,7 @@ def test_the_workshop_switch_turns_it_on_and_off_and_is_remembered(make_app, hom
         assert state["on"] and state["saved"] and maria.settings.server.allow_lan
         assert state["links"] == [{"address": ADDRESS, "url": f"http://{ADDRESS}:{port}/?token={TOKEN}"}]
         assert state["qr"].startswith("data:image/svg+xml")
-        with httpx.Client(trust_env=False, timeout=5) as phone_browser:
+        with httpx.Client(trust_env=False, timeout=10) as phone_browser:
             assert phone_browser.get(f"http://{ADDRESS}:{port}/api/status", headers={"X-Maria-Token": TOKEN}).status_code == 200
 
             # A new link signs every other device out, and this window keeps working through its new cookie.

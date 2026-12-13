@@ -44,6 +44,11 @@ Commit hashes are given where the commit is known. Entries name the reason for a
   - **the microphone:** hidden on a non-loopback address, shown on the computer.
   - **the suite:** 184 tests, 182 passed, 2 skipped.
 
+  - **CI:** the first run failed on Windows, in the test, not in Maria. Every check passed there (real listeners on
+    127.0.0.2, the guard, the cookie), but Windows takes about two seconds to refuse a connection to a closed port, so
+    the test's 2-second timeout fired first. It now allows ten seconds and still requires a refusal. macOS skips the
+    three tests that need 127.0.0.2, so phone access is proven on Linux and Windows, not on macOS.
+
   Not verified: a real phone, Windows Firewall's question, Edge's WebView2.
 
 ## 2026-12-13: the rules on Kira, for every assistant (notes only)
