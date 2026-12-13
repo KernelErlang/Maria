@@ -48,7 +48,7 @@ The index of every agent note is [`docs/agents/README.md`](docs/agents/README.md
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev,pdf]"
-.venv/bin/python -m pytest -q -p no:warnings           # 184 tests, no network or model needed (CI: Linux, Windows, macOS)
+.venv/bin/python -m pytest -q -p no:warnings           # 187 tests, no network or model needed (CI: Linux, Windows, macOS)
 .venv/bin/python -m pyflakes src tests dev              # lint (pip install pyflakes)
 for f in src/maria/static/js/*.js; do node --check "$f"; done
 sh -n install.sh                                       # the installer must stay POSIX sh (shellcheck -s sh, if you have it)
@@ -65,6 +65,10 @@ MARIA_HOME=/tmp/maria-try .venv/bin/maria serve --no-browser --port 7801   # a r
    (`src/maria/static/js/guide.js`) if a step or a label changed.
 
 ## Log (newest first; details in the changelog)
+
+- **2026-12-13**: 1.3.1. The Workshop's System tab waited for her whole self-examination (3 s and more) and Manner &
+  voice for the system's voices (1.5 s); every tab now shows at once and fills in (`sheet` swaps on a tab change).
+  The examination runs off her event loop, its network questions side by side (`doctor.py`, `Store.examine`).
 
 - **2026-12-13**: 1.3.0. Phone access from the Workshop (*System → Your phone*): a switch that opens and closes
   listeners on home-network addresses while she runs (`server/phone.py`, never `0.0.0.0`), a QR code, and *Forge a

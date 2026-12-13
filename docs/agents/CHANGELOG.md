@@ -8,6 +8,36 @@ status: active
 
 Commit hashes are given where the commit is known. Entries name the reason for a change as well as the change.
 
+## 2026-12-13: every Workshop tab opens at once (1.3.1)
+
+*Why:* the owner found that switching to the Workshop's System tab took time and seemed stuck, unlike the others.
+
+- Measured with a staging Maria whose examination was slowed to three seconds (`MARIA_STAGE_SLOW_DOCTOR`, standing
+  in for probing model servers that are not there, which takes about two seconds a port on Windows):
+  - **System** took 3.0 to 3.3 s every time. It waited for the whole self-examination before showing anything, and
+    the previous tab stayed on screen meanwhile.
+  - **Manner & voice** took 1.5 s, waiting for the system's list of voices.
+  - Every other tab took 13 to 33 ms.
+- `ui.js: sheet`: a tab change now shows the new page at once and lets slow parts fill in where they stand. A
+  refresh of the same tab (after a setting changes) is still built aside and swapped whole, so it does not jump.
+- System tab: the last examination is shown at once, marked "examining again…", and replaced when the new one
+  arrives. One runs at a time, shared by every visit. Its other parts appear without waiting.
+- Manner & voice: the voice list fills in when the system has it.
+- `doctor.py`: the folder-permission check and the archive check run in threads. The archive check runs on a
+  read-only connection of its own (`Store.examine`), so her conversations go on while a large archive is checked.
+  The active-vessel question and the search for local servers are asked side by side. Before, a slow examination
+  could stall the rest of Maria too.
+- Verified:
+  - **every tab** shows its page in 12 to 45 ms with the slow examination (the check is now in
+    `dev/windows_check.js`), and a return visit to System shows the last examination at once;
+  - **`tests/test_doctor.py`**, three new tests. Its first version passed against the old code too, so it was
+    strengthened until the old code fails it ("her loop stood still for 0.36 s");
+  - **`maria doctor`** run in a throwaway home;
+  - **the earlier checks** (the windows at three sizes, the file cards, phone access) still pass;
+  - **the suite:** 187 tests, 185 passed, 2 skipped.
+
+  Not verified: on the owner's Windows PC, where the examination's real cost was felt.
+
 ## 2026-12-13: phone access from the Workshop, with a QR code (1.3.0)
 
 *Why:* the owner asked whether Maria works from a smartphone, then for a Workshop switch and a QR code.

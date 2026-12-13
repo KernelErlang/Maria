@@ -330,7 +330,7 @@ const MANNER_SAMPLES = [
   'The stars wheel and the clock tolls, and still you come to me with questions. Good. Let us begin.',
 ];
 
-async function manner(body, s) {
+function manner(body, s) {
   const persona = S().persona || {};
   const sample = h('p', { class: 'flavour', style: { margin: '.2rem 0 0', color: 'var(--gold-hi)' } }, `“${MANNER_SAMPLES[persona.intensity ?? 2]}”`);
   const names = state.intensityNames.length ? state.intensityNames : ['Veiled', 'Measured', 'Huntress', 'Astral'];
@@ -352,13 +352,17 @@ async function manner(body, s) {
       field('Your own instructions for her style', style, 'Added to her nature; they cannot override her honesty or safety.')),
   );
   if (!canSpeak) { body.append(section('Her voice', h('div', { class: 'empty' }, 'This browser cannot speak aloud.'))); return; }
-  const list = await voices();
-  const english = list.filter((v) => /^en/i.test(v.lang));
-  const others = list.filter((v) => !/^en/i.test(v.lang));
-  body.append(section('Her voice',
-    fieldRow('Voice', 'Voices come from your system; British English voices suit her best.', choose('persona.voice_name', [{ value: '', label: 'Chosen for her' },
+  // The system may take a moment to list its voices: the tab does not wait; the list fills in when they come.
+  const voiceRow = h('div', {}, choose('persona.voice_name', [{ value: '', label: 'Chosen for her' }]));
+  voices().then((list) => {
+    const english = list.filter((v) => /^en/i.test(v.lang));
+    const others = list.filter((v) => !/^en/i.test(v.lang));
+    voiceRow.replaceChildren(choose('persona.voice_name', [{ value: '', label: 'Chosen for her' },
       ...(english.length ? [{ label: 'English', options: english.map((v) => ({ value: v.name, label: `${v.name} (${v.lang})` })) }] : []),
-      ...(others.length ? [{ label: 'Other languages', options: others.map((v) => ({ value: v.name, label: `${v.name} (${v.lang})` })) }] : [])])),
+      ...(others.length ? [{ label: 'Other languages', options: others.map((v) => ({ value: v.name, label: `${v.name} (${v.lang})` })) }] : [])]));
+  });
+  body.append(section('Her voice',
+    fieldRow('Voice', 'Voices come from your system; British English voices suit her best.', voiceRow),
     fieldRow('Pace', null, range('persona.voice_rate', { min: 0.5, max: 2, step: 0.05, format: (v) => `${Number(v).toFixed(2)}×` })),
     fieldRow('Pitch', null, range('persona.voice_pitch', { min: 0, max: 2, step: 0.05, format: (v) => Number(v).toFixed(2) })),
     fieldRow('Read every answer aloud', 'Otherwise, press the speaker on any answer.', bool('persona.auto_speak')),
@@ -485,22 +489,47 @@ function appearance(body, s) {
 }
 
 // -- system -------------------------------------------------------------------------------------------------------------------------
-async function system(body, s) {
-  const status = await get('/api/status');
-  const checks = h('div', { class: 'check-list' }, h('div', { class: 'row' }, h('span', { class: 'spinner' }), 'She examines herself…'));
+// The examination probes model servers and folders, which can take seconds: the tab never waits for it. The last
+// result is shown at once (marked as being renewed) and replaced when the new one arrives; one runs at a time.
+let examination = null;          // { checks, at }
+let examining = null;            // the request in flight, shared by every visit to the tab
+
+function examine() {
+  examining ||= get('/api/doctor')
+    .then((result) => { examination = { checks: result.checks, at: Date.now() }; return examination; })
+    .finally(() => { examining = null; });
+  return examining;
+}
+
+function examinationEl() {
+  const list = h('div', { class: 'check-list' });
+  const note = h('div', { class: 'small faint row' });
+  const paint = (result, renewing) => {
+    list.replaceChildren(...result.checks.map((c) => h('div', { class: 'check' },
+      h('span', { class: `dot ${c.ok === true ? 'ok' : c.ok === false ? 'err' : 'warn'}` }),
+      h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'small muted' }, c.detail), c.fix && c.ok !== true ? h('div', { class: 'fix' }, `→ ${c.fix}`) : null))));
+    note.replaceChildren(...(renewing ? [h('span', { class: 'spinner' }), `Examined ${relTime(result.at / 1000)}; examining again…`]
+      : [`Examined ${relTime(result.at / 1000)}.`]));
+  };
+  if (examination) paint(examination, true);
+  else list.append(h('div', { class: 'row' }, h('span', { class: 'spinner' }), 'She examines herself…'));
+  examine().then((result) => paint(result, false))
+    .catch((error) => { note.replaceChildren(); list.replaceChildren(h('div', { class: 'notice error' }, iconEl('warn'), h('div', {}, error.message))); });
+  return h('div', {}, note, list);
+}
+
+function system(body) {
+  const places = h('div', {}, h('div', { class: 'row faint' }, h('span', { class: 'spinner' }), 'Looking…'));
+  const version = h('span', { class: 'mono' }, '…');
   body.append(
-    section('A physician’s examination', checks),
+    section('A physician’s examination', examinationEl()),
     section('Your phone', phoneAccess()),
     section('Safekeeping',
       h('p', { class: 'lead' }, 'A backup holds settings, covenants, the whole archive and her journal, in one zip. API keys are never included. Restore with “maria restore <file>”.'),
       h('div', { class: 'row wrap' },
         button('Download a backup', () => download('/api/backup', 'maria-backup.zip').catch(toastError), { kind: 'primary', iconName: 'download' }),
         button('Export her memories', () => download('/api/memory/export', 'maria-memories.json').catch(toastError), { kind: 'ghost', iconName: 'download' }))),
-    section('Where she keeps things',
-      ...Object.entries(status.paths || {}).map(([k, v]) => fieldRow(k, null, h('span', { class: 'row' }, h('span', { class: 'mono', style: { wordBreak: 'break-all' } }, v),
-        iconButton('copy', 'Copy', async () => toast((await copyText(v)) ? 'Copied.' : 'Copy refused.', { timeout: 1200 }))))),
-      fieldRow('Database', null, h('span', { class: 'mono' }, `${fmtBytes(status.store?.bytes)} · ${status.store?.messages ?? 0} messages`)),
-      fieldRow('Version', null, h('span', { class: 'mono' }, `Maria ${status.version} · up ${Math.round((status.uptime || 0) / 60)} min · pid ${status.pid}`))),
+    section('Where she keeps things', places),
     section('Guidance',
       h('div', { class: 'row wrap' },
         button('How to use Maria', () => emit('guide'), { iconName: 'help', kind: 'primary' }),
@@ -511,19 +540,21 @@ async function system(body, s) {
       h('p', { class: 'lead' }, 'Stop her server, as Ctrl+C would in a terminal: for when she was opened from a shortcut. “maria stop” does the same.'),
       h('div', { class: 'row wrap' }, button('Let her rest', () => emit('rest'), { iconName: 'moon', kind: 'ghost' }))),
     section('About',
+      fieldRow('Version', null, version),
       h('div', { class: 'prose small', html: renderMarkdown([
-        `**Maria ${status.version}**: a private companion that runs on your machine, remembers you in a journal you can read, and answers through the model you choose.`,
+        `**Maria ${state.version || ''}**: a private companion that runs on your machine, remembers you in a journal you can read, and answers through the model you choose.`,
         '',
         'Fonts: Cinzel, Cormorant Garamond and IM Fell English, under the SIL Open Font License. All artwork here is original and drawn in code.',
         '',
         '*Maria is an unofficial fan tribute inspired by the gothic atmosphere of Bloodborne. It is not affiliated with or endorsed by FromSoftware or Sony Interactive Entertainment, and uses none of their assets.*',
       ].join('\n')) })));
-  try {
-    const result = await get('/api/doctor');
-    checks.replaceChildren(...result.checks.map((c) => h('div', { class: 'check' },
-      h('span', { class: `dot ${c.ok === true ? 'ok' : c.ok === false ? 'err' : 'warn'}` }),
-      h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'small muted' }, c.detail), c.fix && c.ok !== true ? h('div', { class: 'fix' }, `→ ${c.fix}`) : null))));
-  } catch (error) { checks.replaceChildren(h('div', { class: 'notice error' }, iconEl('warn'), error.message)); }
+  get('/api/status').then((status) => {
+    places.replaceChildren(
+      ...Object.entries(status.paths || {}).map(([k, v]) => fieldRow(k, null, h('span', { class: 'row' }, h('span', { class: 'mono', style: { wordBreak: 'break-all' } }, v),
+        iconButton('copy', 'Copy', async () => toast((await copyText(v)) ? 'Copied.' : 'Copy refused.', { timeout: 1200 }))))),
+      fieldRow('Database', null, h('span', { class: 'mono' }, `${fmtBytes(status.store?.bytes)} · ${status.store?.messages ?? 0} messages`)));
+    version.textContent = `Maria ${status.version} · up ${Math.round((status.uptime || 0) / 60)} min · pid ${status.pid}`;
+  }).catch((error) => places.replaceChildren(h('div', { class: 'notice error' }, iconEl('warn'), h('div', {}, error.message))));
 }
 
 // Phone access: a switch, and when it is on, the link as a QR code for the phone's camera.

@@ -217,6 +217,14 @@ if os.environ.get("MARIA_STAGE_MANY"):     # cloud keys and hundreds of models, 
 if os.environ.get("MARIA_STAGE_LAN"):      # a stand-in home-network address for phone access, e.g. 127.0.0.2
     import maria.server.phone as _phone
     _phone.lan_addresses = lambda: [os.environ["MARIA_STAGE_LAN"]]
+if os.environ.get("MARIA_STAGE_SLOW_DOCTOR"):   # an examination as slow as one probing absent model servers
+    import maria.doctor as _doctor
+    _diagnose = _doctor.diagnose
+
+    async def _slow_diagnose(*args, **kwargs):
+        await asyncio.sleep(float(os.environ["MARIA_STAGE_SLOW_DOCTOR"]))
+        return await _diagnose(*args, **kwargs)
+    _doctor.diagnose = _slow_diagnose
 maria = Maria(Paths.resolve(home=ROOT / "home"))
 if os.environ.get("MARIA_STAGE_MANY"):
     vendors = ["meta-llama", "qwen", "google", "mistralai", "deepseek", "microsoft", "nvidia", "z-ai", "moonshotai"]

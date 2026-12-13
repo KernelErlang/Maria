@@ -129,3 +129,8 @@ would need the user to trust a self-made authority on every phone, which is more
 feature is worth. The screen says home Wi-Fi only, the link is a key, and *Forge a new link* revokes it. The
 microphone is hidden there because browsers allow it only on secure pages.
 
+**D26. A Workshop tab never waits to be shown.** A tab change swaps in the new page at once and lets slow parts (the
+examination, the voice list) fill in. A refresh of the same tab is still built aside, because a settings change
+should not make the page jump. Anything that can take seconds (probing servers, checking the archive) runs off her
+event loop or on its own connection, so it cannot stall her conversations either.
+
