@@ -1,6 +1,6 @@
 // Checks that Maria's windows scroll, can be clicked, and close with a click outside, with hundreds of models.
 //
-//   MARIA_STAGE_MANY=1 .venv/bin/python dev/stage.py /tmp/maria-stage 7796 &
+//   MARIA_STAGE_MANY=1 MARIA_STAGE_SLOW_DOCTOR=3 .venv/bin/python dev/stage.py /tmp/maria-stage 7796 &
 //   node dev/windows_check.js 7796 1366 768 desk /tmp/shots     (also try 1280 600 short, and 390 844 phone)
 //
 // Needs Playwright (require('playwright')). Prints one line per check, then "no problems" or the problems.
@@ -79,6 +79,23 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const kept = await page.locator('.sheet .card', { hasText: 'OpenRouter' }).first().locator('.model-filter').inputValue();
   check(kept === 'model-299', `The filter survives the Workshop redrawing ("${kept}")`);
   await page.screenshot({ path: `${D}/${tag}-vessels.png` });
+  // Every tab shows its page at once, whatever it waits for (start the staging Maria with MARIA_STAGE_SLOW_DOCTOR=3
+  // to make the System tab's examination slow, as probing absent model servers can be).
+  for (const label of ['Manner & voice', 'Memory', 'Privacy', 'Context', 'Tools', 'Appearance', 'System', 'Vessels']) {
+    const ms = await page.evaluate(async (label) => {
+      const tab = [...document.querySelectorAll('.sheet-tabs .tab')].find((t) => t.textContent.trim().toLowerCase() === label.toLowerCase());
+      const body = document.querySelector('.sheet-body');
+      const before = body.firstElementChild;
+      const t0 = performance.now();
+      tab.click();
+      while (body.firstElementChild === before || !body.firstElementChild.querySelector('.section h3')) {
+        await new Promise((r) => setTimeout(r, 5));
+        if (performance.now() - t0 > 10000) return 10000;
+      }
+      return Math.round(performance.now() - t0);
+    }, label);
+    check(ms < 300, `Workshop tab "${label}" shows its page in ${ms} ms`);
+  }
   await outside();
   check(!(await visible('.sheet')), 'A click outside closes the Workshop');
 

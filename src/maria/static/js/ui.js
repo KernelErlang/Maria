@@ -408,18 +408,24 @@ export function sheet({ name, title, sub, iconName, tabs = [], tab, render, onCl
           onclick: () => api.setTab(t.id),
         }, t.label)));
       }
-      api.refresh();
+      api.refresh({ swap: true });
     },
-    async refresh() {
+    // A new tab is shown at once, and whatever is slow in it fills in where it stands. A refresh of the same tab
+    // (after a setting changed) is built aside and swapped in whole, so the page does not jump.
+    async refresh({ swap = false } = {}) {
       const mine = ++generation;
       const scroll = body.scrollTop;
       const fresh = h('div', { class: 'sheet-content' });
+      if (swap) {
+        body.replaceChildren(fresh);
+        body.scrollTop = 0;
+      }
       try {
         await render(active, fresh, api);
       } catch (error) {
         fresh.replaceChildren(h('div', { class: 'notice error' }, iconEl('warn'), h('div', {}, error.message || String(error))));
       }
-      if (mine !== generation) return;
+      if (swap || mine !== generation) return;
       body.replaceChildren(fresh);
       body.scrollTop = scroll;
     },

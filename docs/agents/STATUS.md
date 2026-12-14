@@ -33,7 +33,7 @@ status: active
 | Phone access (Workshop switch, QR code, new link) | Implemented | Unit tests with real listeners (`test_phone.py`, seen failing when the listener is unguarded); a browser run with a desktop and a phone-sized browser: switch on, QR code decoded by OpenCV to the exact link, the phone opens Maria and talks to her, switch off refuses connections within about a second, a new link shuts the phone out and keeps the window in; `maria serve --lan` run for real (listens only on 127.0.0.1 and the home-network address); the microphone hidden on a non-loopback address. CI: the listener tests pass on Linux and Windows; macOS skips them (it does not route 127.0.0.2). **Not** tried with a real phone, nor through Windows Firewall |
 | How to use Maria (in-app guide) | Implemented | Browser check: every entry point (?, F1, `/guide`, palette, welcome card, Workshop), all nine pages, the buttons that open the right place, a phone-sized screen |
 
-The suite has 184 tests (one runs only on Windows, one only with the open internet in CI) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: 182 passed and 2 skipped (Linux, Python 3.13).
+The suite has 187 tests (one runs only on Windows, one only with the open internet in CI) and needs no network or model. CI (`.github/workflows/checks.yml`) runs it on Linux, Windows and macOS. Last full run: 185 passed and 2 skipped (Linux, Python 3.13).
 
 ## Known limits
 

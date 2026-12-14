@@ -10,7 +10,6 @@ import sys
 from typing import TYPE_CHECKING
 
 from maria.config import save_settings
-from maria.llm.client import ModelError
 from maria.paths import privacy_problems
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -27,7 +26,8 @@ async def diagnose(maria: "Maria", *, probe_network: bool = True) -> list[dict]:
         "Maria needs Python 3.11 or newer.")
     for label, path in (("Configuration folder", maria.paths.config_dir), ("Data folder", maria.paths.data_dir)):
         add(label, os.access(path, os.W_OK), str(path), "Check the folder's permissions or set MARIA_HOME.")
-    maria.privacy_problems = problems = privacy_problems(maria.paths)
+    # The slow parts run off her event loop, so she keeps answering while she examines herself.
+    maria.privacy_problems = problems = await asyncio.to_thread(privacy_problems, maria.paths)
     windows = os.name == "nt"
     add("Private folders", not problems,
         " ".join(problems) if problems else
@@ -36,11 +36,10 @@ async def diagnose(maria: "Maria", *, probe_network: bool = True) -> list[dict]:
         "Run `maria doctor --repair` to make Maria's own folders private again"
         + (", or set MARIA_HOME to a folder inside your user profile." if windows else "."))
     try:
-        verdict = maria.store._one("PRAGMA quick_check")[0]
-        stats = maria.store.stats()
-        add("Archive database", verdict == "ok",
-            f"{verdict}; {stats['conversations']} conversations, {stats['messages']} messages, "
-            f"{stats['bytes'] / 1024 / 1024:.1f} MB", "Restore a backup (maria restore) if the database is damaged.")
+        exam = await asyncio.to_thread(maria.store.examine)
+        add("Archive database", exam["verdict"] == "ok",
+            f"{exam['verdict']}; {exam['conversations']} conversations, {exam['messages']} messages, "
+            f"{exam['bytes'] / 1024 / 1024:.1f} MB", "Restore a backup (maria restore) if the database is damaged.")
     except Exception as exc:
         add("Archive database", False, str(exc), "Restore a backup (maria restore).")
     memory = maria.bank.stats()
@@ -48,22 +47,31 @@ async def diagnose(maria: "Maria", *, probe_network: bool = True) -> list[dict]:
 
     active = maria.settings.active_model
     ok, reason = maria.router.availability(active)
+
+    async def ask_active():
+        provider, _ = maria.router.resolve(active)
+        return provider, await asyncio.wait_for(maria.router.client(provider).list_models(), 8)
+
+    # The two network questions are asked side by side: each may wait seconds for a server that is not there.
+    asked = await asyncio.gather(ask_active() if ok and probe_network else asyncio.sleep(0),
+                                 maria.router.discover_local(timeout=1.2) if probe_network else asyncio.sleep(0),
+                                 return_exceptions=True)
     if ok and probe_network:
-        try:
-            provider, _ = maria.router.resolve(active)
-            models = await asyncio.wait_for(maria.router.client(provider).list_models(), 8)
-            add("Active vessel", True, f"{active} ({provider.effective_locality()}); the server answers "
-                                       f"({len(models)} models listed)")
-        except (ModelError, asyncio.TimeoutError, OSError) as exc:
+        if isinstance(asked[0], BaseException):
+            exc = asked[0]
             add("Active vessel", False, f"{active}: {exc or 'no answer'}",
                 "Start the model server, or choose another model in Workshop → Vessels.")
+        else:
+            provider, models = asked[0]
+            add("Active vessel", True, f"{active} ({provider.effective_locality()}); the server answers "
+                                       f"({len(models)} models listed)")
     else:
         add("Active vessel", ok, active if ok else f"{active}: {reason}", "Choose a model in Workshop → Vessels.")
     if active.startswith("demo/"):
         add("Real model", None, "Maria is using the offline demo echo.",
             "Install Ollama (ollama.com) or LM Studio, or add a free cloud key, then run: maria setup")
     if probe_network:
-        found = await maria.router.discover_local(timeout=1.2)
+        found = asked[1] if isinstance(asked[1], list) else []
         save_settings(maria.paths, maria.settings)
         add("Local model servers", bool(found) or None,
             ", ".join(f"{f['name']} ({len(f['models'])} models)" for f in found) or "none found on the usual ports",

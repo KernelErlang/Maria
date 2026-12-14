@@ -796,6 +796,23 @@ class Store:
             removed += len(messages)
         return removed
 
+    def examine(self) -> dict:
+        """An integrity check and a few counts, on a read-only connection of its own: a large archive takes a while
+        to check, and her conversations go on meanwhile (the database is in WAL mode, so readers never block)."""
+        if str(self.path) == ":memory:":
+            con, own = self.db, False
+        else:
+            con, own = sqlite3.connect(Path(self.path).resolve().as_uri() + "?mode=ro", uri=True, timeout=10), True
+        try:
+            verdict = con.execute("PRAGMA quick_check").fetchone()[0]
+            size = con.execute("PRAGMA page_size").fetchone()[0] * con.execute("PRAGMA page_count").fetchone()[0]
+            return {"verdict": verdict, "bytes": size,
+                    "conversations": con.execute("SELECT count(*) FROM conversations").fetchone()[0],
+                    "messages": con.execute("SELECT count(*) FROM messages").fetchone()[0]}
+        finally:
+            if own:
+                con.close()
+
     def stats(self) -> dict:
         page_size = self._one("PRAGMA page_size")[0]
         pages = self._one("PRAGMA page_count")[0]
